@@ -1,0 +1,12 @@
+﻿file,source,perturbation,description,expected_class
+08_missing_hole.jpg,08_missing_hole_01.jpg,clean,ảnh thường,missing_hole
+08_mouse_bite.jpg,08_mouse_bite_01.jpg,clean,ảnh thường,mouse_bite
+08_open_circuit.jpg,08_open_circuit_01.jpg,clean,ảnh thường,open_circuit
+08_short.jpg,08_short_01.jpg,clean,ảnh thường,short
+08_spur.jpg,08_spur_01.jpg,clean,ảnh thường,spur
+08_spurious_copper.jpg,08_spurious_copper_01.jpg,clean,ảnh thường,spurious_copper
+08_short_rot15.jpg,08_short_01.jpg,rot15,xoay 15 độ,short
+08_short_tilt15.jpg,08_short_01.jpg,tilt15,nghiêng (phối cảnh) 15%,short
+08_short_blur_s3.jpg,08_short_01.jpg,blur_s3,mờ Gaussian σ=3,short
+08_short_blur_s5.jpg,08_short_01.jpg,blur_s5,mờ Gaussian σ=5,short
+08_short_motion15.jpg,08_short_01.jpg,motion15,mờ chuyển động 15 px,short

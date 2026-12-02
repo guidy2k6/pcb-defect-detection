@@ -22,16 +22,26 @@ class FakeBoxes:
 class FakeDetector:
     names = DETECTOR_CLASSES
 
-    def __init__(self, xyxy=(), conf=(), cls=(), fail_on_gpu=False):
+    def __init__(self, xyxy=(), conf=(), cls=(), fail_on_gpu=False, ref_w=None):
         self.out = FakeBoxes(xyxy, conf, cls)
         self.fail_on_gpu = fail_on_gpu
         self.devices = []
+        self.kwargs = []
+        self.sources = []
+        self.ref_w = ref_w  # chiều rộng ảnh gốc mà các box được viết theo; box trả về co theo ảnh thực nhận, như mô hình thật
 
     def predict(self, source, device="cpu", **kwargs):
         self.devices.append(device)
+        self.kwargs.append(kwargs)
         if self.fail_on_gpu and device != "cpu":
             raise RuntimeError("CUDA out of memory. Tried to allocate 1.88 GiB")
-        return [SimpleNamespace(boxes=self.out)]
+        items = source if isinstance(source, list) else [source]
+        self.sources += items
+        out = []
+        for img in items:
+            k = img.shape[1] / self.ref_w if self.ref_w else 1.0
+            out.append(SimpleNamespace(boxes=FakeBoxes(self.out.xyxy * k, self.out.conf, self.out.cls)))
+        return out
 
 
 class FakeClassifier:
@@ -43,7 +53,7 @@ class FakeClassifier:
 
 def settings(tmp_path):
     return Settings(device="cpu", det_weights=tmp_path / "none.pt", cls_weights=tmp_path / "none_cls.pt", results_dir=tmp_path,
-                    examples_dir=tmp_path / "examples")
+                    examples_dir=tmp_path / "examples", class_thresholds_path=None)
 
 
 def write_png(path, img):
@@ -216,7 +226,7 @@ def test_xor_finds_injected_defect(tmp_path):
 
 def test_cross_check_marks_agreement(tmp_path):
     tpl, dfc, (cx, cy) = synthetic_pair(tmp_path)
-    det = FakeDetector([(cx - 30, cy - 30, cx + 30, cy + 30), (50, 50, 120, 120)], [0.8, 0.5], [4, 1])
+    det = FakeDetector([(cx - 30, cy - 30, cx + 30, cy + 30), (50, 50, 120, 120)], [0.8, 0.5], [4, 1], ref_w=1400)
     a = PCBInspector(settings(tmp_path), detector=det, classifier=FakeClassifier()).cross_check(dfc, tpl)
     sources = {d.source for d in a.detections}
     assert "both" in sources and "yolo" in sources  # the real defect is seen by both; the box at (50,50) only by YOLO
@@ -226,7 +236,7 @@ def test_cross_check_marks_agreement(tmp_path):
 
 def test_fusion_check_drops_unchanged_region_keeps_defect(tmp_path):
     tpl, dfc, (cx, cy) = synthetic_pair(tmp_path)
-    det = FakeDetector([(cx - 30, cy - 30, cx + 30, cy + 30), (50, 50, 120, 120)], [0.8, 0.5], [4, 1])
+    det = FakeDetector([(cx - 30, cy - 30, cx + 30, cy + 30), (50, 50, 120, 120)], [0.8, 0.5], [4, 1], ref_w=1400)
     a = PCBInspector(settings(tmp_path), detector=det, classifier=FakeClassifier()).fusion_check(dfc, tpl)
     assert a.mode == "fusion" and a.params["removed"] == 1
     assert [d.label for d in a.detections] == ["Spur"]  # the box on the unchanged region is dropped, the injected defect kept

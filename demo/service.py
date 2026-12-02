@@ -38,6 +38,16 @@ from .config import (CLASS_DISPLAY, DETECTOR_CLASSES, IMAGE_EXTENSIONS, REPO, ST
 
 log = logging.getLogger("pcb.demo")
 
+
+class _HalfDeprecation(logging.Filter):
+    """Ultralytics 8.4 in cảnh báo ở mỗi lần predict(half=True); tham số vẫn chạy đúng nên chỉ ẩn dòng lặp đó."""
+
+    def filter(self, record):
+        return "'half' is deprecated" not in record.getMessage()
+
+
+logging.getLogger("ultralytics").addFilter(_HalfDeprecation())
+
 # Okabe-Ito colour-blind-safe palette (RGB), one colour per defect class.
 CLASS_RGB = {
     "Missing Hole": (0, 114, 178), "Mouse Bite": (230, 159, 0), "Open Circuit": (0, 158, 115),
@@ -173,6 +183,59 @@ def match_boxes(a, b, thr: float):
 
 
 # ----------------------------------------------------------------------------------------------------------------------
+# quality check, tiling and NMS helpers (numpy only, no torch)
+# ----------------------------------------------------------------------------------------------------------------------
+def shrink_area(bgr: np.ndarray, long_side: int) -> tuple[np.ndarray, float]:
+    """Thu ảnh về cạnh dài `long_side` bằng INTER_AREA (cùng cách tập val/test được nạp khi đánh giá). Trả về (ảnh, tỉ lệ)."""
+    h, w = bgr.shape[:2]
+    ratio = long_side / max(h, w)
+    if ratio >= 1.0:
+        return bgr, 1.0
+    return cv2.resize(bgr, (round(w * ratio), round(h * ratio)), interpolation=cv2.INTER_AREA), ratio
+
+
+def blur_score(bgr: np.ndarray, side: int = 1024) -> float:
+    """Phương sai Laplacian của ảnh xám đã thu về cạnh dài `side`. Ảnh nét của bo mạch cho khoảng 230-240, Gaussian σ=2 khoảng 35-70,
+    σ=5 khoảng 4-12 (đo trên 4 ảnh ví dụ của 2 bo, xem demo/README.md). Phụ thuộc vào hoa văn bo nên chỉ dùng để cảnh báo."""
+    gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY) if bgr.ndim == 3 else bgr
+    small, _ = shrink_area(gray, side)
+    return float(cv2.Laplacian(small, cv2.CV_64F).var())
+
+
+def tile_origins(length: int, tile: int, overlap: float) -> list[int]:
+    """Toạ độ bắt đầu của các ô theo một trục; ô cuối luôn chạm mép ảnh."""
+    if length <= tile:
+        return [0]
+    step = max(1, int(tile * (1.0 - overlap)))
+    starts = list(range(0, length - tile + 1, step))
+    if starts[-1] != length - tile:
+        starts.append(length - tile)
+    return starts
+
+
+def nms_numpy(boxes: np.ndarray, scores: np.ndarray, iou_thr: float) -> list[int]:
+    """NMS thường (một lớp). Trả về chỉ số các box được giữ, theo điểm giảm dần."""
+    order = list(np.argsort(-scores))
+    keep: list[int] = []
+    while order:
+        i = order.pop(0)
+        keep.append(i)
+        order = [j for j in order if _iou(boxes[i], boxes[j]) < iou_thr]
+    return keep
+
+
+def merge_tile_detections(dets: list["Detection"], iou_thr: float) -> list["Detection"]:
+    """NMS theo từng lớp trên các box đã dồn về toạ độ ảnh gốc (loại box trùng ở vùng chồng lấp của hai ô)."""
+    out: list[Detection] = []
+    for label in {d.label for d in dets}:
+        group = [d for d in dets if d.label == label]
+        boxes = np.asarray([d.box for d in group], np.float64)
+        scores = np.asarray([d.score for d in group], np.float64)
+        out += [group[i] for i in nms_numpy(boxes, scores, iou_thr)]
+    return sorted(out, key=lambda d: -d.score)
+
+
+# ----------------------------------------------------------------------------------------------------------------------
 # rendering
 # ----------------------------------------------------------------------------------------------------------------------
 def _text_color(rgb) -> tuple[int, int, int]:
@@ -273,6 +336,26 @@ def write_exports(a: Analysis, model_info: dict, keep_seconds: int = 3600) -> tu
     return str(csv_path), str(json_path)
 
 
+def load_class_thresholds(path) -> dict[str, float]:
+    """Đọc ngưỡng tin cậy theo lớp ("per_class") từ configs/thresholds*.json. Thiếu file hoặc sai định dạng -> {} (dùng một ngưỡng chung)."""
+    if not path:
+        return {}
+    try:
+        cfg = json.loads(Path(path).read_text(encoding="utf-8"))["per_class"]
+        return {str(k): float(v) for k, v in cfg.items()}
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        log.warning("không đọc được ngưỡng theo lớp từ %s: %s (dùng một ngưỡng chung)", path, exc)
+        return {}
+
+
+def apply_class_conf(dets: list, conf: float, thresholds: dict[str, float]) -> list:
+    """Giữ box có điểm >= max(conf, ngưỡng của lớp). `conf` (thanh trượt) là mức sàn chung: kéo lên thì siết mọi lớp,
+    để mặc định (0,25 = ngưỡng thấp nhất) thì mỗi lớp dùng đúng ngưỡng đã chọn trên val."""
+    if not thresholds:
+        return dets
+    return [d for d in dets if d.score >= max(conf, thresholds.get(d.label, 0.0))]
+
+
 def load_reference_metrics(results_dir: Path) -> dict:
     """Read the measured results shipped in results/ so the UI can show them next to the live demo. Missing files are skipped."""
     def rows(path):
@@ -357,6 +440,7 @@ class PCBInspector:
         self._lock = threading.RLock()
         self.device = self._resolve_device(self.s.device)
         self.fell_back_to_cpu = False
+        self.class_thresholds = load_class_thresholds(self.s.class_thresholds_path)
 
     # ---- models ---------------------------------------------------------------------------------------------------
     @staticmethod
@@ -373,18 +457,11 @@ class PCBInspector:
         local = self.s.det_weights if kind == "det" else self.s.cls_weights
         if local.is_file():
             return local
-        if self.s.hf_repo:
-            from huggingface_hub import hf_hub_download
-            fname = self.s.hf_det_file if kind == "det" else self.s.hf_cls_file
-            try:
-                return Path(hf_hub_download(repo_id=self.s.hf_repo, filename=fname))
-            except Exception as exc:
-                raise ModelError(f"Không tải được {fname} từ Hugging Face repo {self.s.hf_repo}: {exc}") from exc
         which = "best.pt" if kind == "det" else "best_cls.pt"
-        raise ModelError(f"Không tìm thấy trọng số {local}. Đặt tệp {which} vào models/ hoặc đặt biến HF_MODEL_REPO.")
+        raise ModelError(f"Không tìm thấy trọng số {local}. Đặt tệp {which} vào models/ hoặc chỉ đường dẫn bằng --det-weights / --cls-weights.")
 
     def has_classifier(self) -> bool:
-        return self._cls is not None or self.s.cls_weights.is_file() or bool(self.s.hf_repo)
+        return self._cls is not None or self.s.cls_weights.is_file()
 
     @property
     def detector(self):
@@ -412,6 +489,8 @@ class PCBInspector:
         """One serialised predict call; on CUDA OOM, free the cache and retry once on CPU (and stay on CPU)."""
         with self._lock:
             try:
+                if self.s.half and self.device != "cpu":
+                    kwargs = {**kwargs, "half": True}
                 return model.predict(source, device=self.device, verbose=False, **kwargs)
             except Exception as exc:  # noqa: BLE001 - torch raises several types for OOM
                 if self.device == "cpu" or not _is_oom(exc):
@@ -424,6 +503,7 @@ class PCBInspector:
                     pass
                 self.device = "cpu"
                 self.fell_back_to_cpu = True
+                kwargs.pop("half", None)  # FP16 không chạy trên CPU
                 return model.predict(source, device="cpu", verbose=False, **kwargs)
 
     def info(self) -> dict:
@@ -451,32 +531,133 @@ class PCBInspector:
             "versions": versions,
         }
 
+    # ---- warm-up ---------------------------------------------------------------------------------------------------
+    def warmup(self) -> dict:
+        """Chạy một ảnh giả qua detector (và bộ phân loại nếu có) để lần phân tích đầu tiên không phải trả giá khởi tạo CUDA/cuDNN.
+        Trả về thời gian (ms) của lần chạy khởi động; lỗi warm-up không làm demo dừng."""
+        out = {}
+        dummy = np.full((self.s.imgsz, self.s.imgsz, 3), 96, np.uint8)
+        try:
+            t = time.perf_counter()
+            self._yolo_detections(dummy, 0.99, self.s.imgsz, self.s.iou_nms)
+            for h in (self.s.imgsz * 3 // 4, self.s.imgsz // 2):  # tỉ lệ 4:3 và 2:1 giống ảnh PKU thật
+                self._yolo_detections(np.full((h, self.s.imgsz, 3), 96, np.uint8), 0.99, self.s.imgsz, self.s.iou_nms)
+            out["detector_ms"] = (time.perf_counter() - t) * 1e3
+            if self.has_classifier():
+                try:
+                    _, crop_utils = _pipeline()
+                    t = time.perf_counter()
+                    self._predict(self.classifier, [np.full((crop_utils.CROP_SIZE,) * 2 + (3,), 96, np.uint8)], imgsz=crop_utils.CROP_SIZE)
+                    out["classifier_ms"] = (time.perf_counter() - t) * 1e3
+                except (ModelError, ImportError):
+                    pass
+        except ModelError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - warm-up là tuỳ chọn
+            log.warning("warm-up failed: %s", exc)
+        return out
+
     # ---- 1. detector ----------------------------------------------------------------------------------------------
-    def _yolo_detections(self, bgr: np.ndarray, conf: float, imgsz: int, iou: float) -> list[Detection]:
-        r = self._predict(self.detector, bgr, conf=conf, imgsz=imgsz, iou=iou)[0]
+    def _read_result(self, r, dx: float = 0.0, dy: float = 0.0, ratio: float = 1.0) -> list[Detection]:
+        """Kết quả Ultralytics của một ảnh/ô -> Detection ở toạ độ ảnh gốc (cộng lệch ô, chia tỉ lệ thu nhỏ)."""
         if r.boxes is None or len(r.boxes) == 0:
             return []
-        xyxy = _np(r.boxes.xyxy).reshape(-1, 4)
+        xyxy = _np(r.boxes.xyxy).reshape(-1, 4).astype(np.float64)
         score = _np(r.boxes.conf).reshape(-1)
         cls = _np(r.boxes.cls).astype(int).reshape(-1)
         names = {int(k): v for k, v in dict(self.detector.names).items()}
-        dets = [Detection(names[int(c)], float(s), tuple(float(v) for v in b)) for b, s, c in zip(xyxy, score, cls)]
-        return sorted(dets, key=lambda d: -d.score)
+        xyxy[:, [0, 2]] += dx
+        xyxy[:, [1, 3]] += dy
+        xyxy /= ratio
+        return [Detection(names[int(c)], float(s_), tuple(float(v) for v in b)) for b, s_, c in zip(xyxy, score, cls)]
 
-    def detect(self, image_path, conf: float | None = None, imgsz: int | None = None, iou: float | None = None) -> Analysis:
+    def _yolo_detections(self, bgr: np.ndarray, conf: float, imgsz: int, iou: float, mode: str = "fast",
+                         timings: dict | None = None) -> list[Detection]:
+        """mode='fast': thu ảnh về cạnh dài imgsz (INTER_AREA) rồi suy luận một lần.
+        mode='accurate': thu về cạnh dài tile_long, cắt ô tile_size chồng lấp, suy luận từng ô, gộp bằng NMS theo lớp."""
+        timings = timings if timings is not None else {}
+        t0 = time.perf_counter()
+        if mode == "accurate":
+            return apply_class_conf(self._yolo_tiled(bgr, conf, iou, timings), conf, self.class_thresholds)
+        small, ratio = shrink_area(bgr, imgsz)
+        t1 = time.perf_counter()
+        r = self._predict(self.detector, small, conf=conf, imgsz=imgsz, iou=iou)[0]
+        t2 = time.perf_counter()
+        dets = sorted(self._read_result(r, ratio=ratio), key=lambda d: -d.score)
+        dets = apply_class_conf(dets, conf, self.class_thresholds)
+        t3 = time.perf_counter()
+        timings.update({"preprocess": (t1 - t0) * 1e3, "inference": (t2 - t1) * 1e3, "postprocess": (t3 - t2) * 1e3})
+        return dets
+
+    def _yolo_tiled(self, bgr: np.ndarray, conf: float, iou: float, timings: dict) -> list[Detection]:
+        t0 = time.perf_counter()
+        tile, ov = self.s.tile_size, self.s.tile_overlap
+        big, ratio = shrink_area(bgr, self.s.tile_long)
+        h, w = big.shape[:2]
+        origins = [(x, y) for y in tile_origins(h, tile, ov) for x in tile_origins(w, tile, ov)]
+        tiles = [np.ascontiguousarray(big[y:y + tile, x:x + tile]) for x, y in origins]
+        t1 = time.perf_counter()
+        results = []
+        for k in range(0, len(tiles), max(1, self.s.tile_batch)):
+            results += list(self._predict(self.detector, tiles[k:k + self.s.tile_batch], conf=conf, imgsz=tile, iou=iou))
+        t2 = time.perf_counter()
+        margin = 4.0  # box chạm mép trong của ô là box bị cắt; bản đầy đủ nằm ở ô kề (vùng chồng lấp)
+        dets: list[Detection] = []
+        for (x0, y0), r in zip(origins, results):
+            th, tw = min(tile, h - y0), min(tile, w - x0)
+            for d in self._read_result(r):
+                bx1, by1, bx2, by2 = d.box
+                cut = ((bx1 < margin and x0 > 0) or (by1 < margin and y0 > 0)
+                       or (bx2 > tw - margin and x0 + tw < w) or (by2 > th - margin and y0 + th < h))
+                if cut:
+                    continue
+                dets.append(Detection(d.label, d.score, ((bx1 + x0) / ratio, (by1 + y0) / ratio, (bx2 + x0) / ratio, (by2 + y0) / ratio)))
+        dets = merge_tile_detections(dets, iou)
+        t3 = time.perf_counter()
+        timings.update({"preprocess": (t1 - t0) * 1e3, "inference": (t2 - t1) * 1e3, "postprocess": (t3 - t2) * 1e3, "tiles": len(tiles)})
+        return dets
+
+    def _quality_notes(self, a: Analysis, bgr: np.ndarray) -> None:
+        """Ghi độ nét vào params và thêm cảnh báo nếu ảnh mờ (độ mờ làm giảm recall và làm hỏng căn chỉnh SIFT)."""
+        t = time.perf_counter()
+        score = blur_score(bgr)
+        a.timings_ms["blur_check"] = (time.perf_counter() - t) * 1e3
+        a.params["blur_score"] = round(score, 1)
+        if score < self.s.blur_bad:
+            a.notes.append(f"⚠️ Ảnh **mờ nặng** (độ nét {score:.0f}; ảnh nét khoảng 230). Kết quả kém tin cậy: dễ bỏ sót lỗi nhỏ (Spur, Mouse Bite) "
+                           "và hướng ảnh mẫu có thể căn chỉnh sai. Nên chụp lại.")
+        elif score < self.s.blur_warn:
+            a.notes.append(f"⚠️ Ảnh hơi mờ (độ nét {score:.0f}; ảnh nét khoảng 230). Chấp nhận được với YOLO, nhưng hãy kiểm tra bằng mắt các vùng cận cảnh.")
+
+    def detect(self, image_path, conf: float | None = None, imgsz: int | None = None, iou: float | None = None,
+               mode: str | None = None) -> Analysis:
         conf = float(np.clip(self.s.default_conf if conf is None else conf, 0.01, 0.99))
         imgsz = int(imgsz or self.s.imgsz)
         iou = float(np.clip(self.s.iou_nms if iou is None else iou, 0.1, 0.95))
+        mode = mode if mode in ("fast", "accurate") else self.s.mode
         t0 = time.perf_counter()
         bgr = load_image(image_path, self.s.max_upload_mb, self.s.min_side_px)
         t1 = time.perf_counter()
-        dets = self._yolo_detections(bgr, conf, imgsz, iou)
+        step: dict = {}
+        dets = self._yolo_detections(bgr, conf, imgsz, iou, mode, step)
         t2 = time.perf_counter()
         items = [(d.box, f"{d.label} {d.score:.2f}", CLASS_RGB.get(d.label, (255, 0, 0))) for d in dets]
-        a = Analysis("yolo", render(bgr, items, self.s.max_display_side), dets, Path(str(image_path)).name, bgr.shape[:2],
-                     {"conf": conf, "imgsz": imgsz, "iou_nms": iou, "device": self.device},
-                     {"decode": (t1 - t0) * 1e3, "inference": (t2 - t1) * 1e3, "total": (time.perf_counter() - t0) * 1e3},
-                     crops=evidence_crops(bgr, dets))
+        annotated = render(bgr, items, self.s.max_display_side)
+        crops = evidence_crops(bgr, dets)
+        t3 = time.perf_counter()
+        params = {"conf": conf, "class_conf": self.class_thresholds or None,
+                  "imgsz": imgsz if mode == "fast" else self.s.tile_size, "iou_nms": iou, "mode": mode,
+                  "device": self.device, "fp16": bool(self.s.half and self.device != "cpu")}
+        if mode == "accurate":
+            params.update({"tile_long": self.s.tile_long, "tile_overlap": self.s.tile_overlap, "tiles": int(step.get("tiles", 0))})
+        timings = {"decode": (t1 - t0) * 1e3, "preprocess": step.get("preprocess", 0.0), "inference": step.get("inference", 0.0),
+                   "postprocess": step.get("postprocess", 0.0), "render": (t3 - t2) * 1e3}
+        a = Analysis("yolo", annotated, dets, Path(str(image_path)).name, bgr.shape[:2], params, timings, crops=crops)
+        self._quality_notes(a, bgr)
+        a.timings_ms["total"] = (time.perf_counter() - t0) * 1e3
+        if mode == "accurate":
+            a.notes.append("Chế độ Chính xác (cắt ô + NMS) là thử nghiệm: trên val nó kém chế độ Nhanh (F1 0,81–0,91 so với 0,97, chậm hơn 2–4 lần; "
+                           "results/tiling_val.csv). Dùng chế độ Nhanh cho kết quả chính thức.")
         self._finish(a)
         return a
 
@@ -533,6 +714,7 @@ class PCBInspector:
                       "total": (time.perf_counter() - t0) * 1e3},
                      extra_images={"xor_map": self._xor_map(r)}, crops=evidence_crops(r["defect"], dets),
                      score_kind="classifier")
+        self._quality_notes(a, defect)
         if len(dets) > 40:
             a.notes.append("Có rất nhiều vùng khác biệt: nhiều khả năng căn chỉnh chưa đúng hoặc ảnh mẫu không cùng bo mạch.")
         a.notes.append("Độ tin cậy trong chế độ này là của bộ phân loại (mọi vùng khác biệt đều được gán một trong 6 lớp), "
@@ -599,6 +781,7 @@ class PCBInspector:
                      {"yolo": (t1 - t0) * 1e3, "xor_classify": (t2 - t1) * 1e3, "total": (time.perf_counter() - t0) * 1e3},
                      extra_images={"xor_map": self._xor_map(r)}, crops=evidence_crops(r["defect"], dets),
                      score_kind="mixed: detector (YOLO) / classifier (XOR-only)")
+        self._quality_notes(a, defect)
         a.notes.append("Quy tắc đối chiếu (ghép box ở IoU ≥ %.1f) chỉ để minh họa. Phương pháp kết hợp đã được đánh giá là tab "
                        "«YOLO + lọc XOR» (xem tab Thông tin mô hình)." % match_iou)
         self._finish(a)
@@ -623,12 +806,18 @@ class PCBInspector:
         mask = fusion.change_mask(r["xor_raw"], r["valid"], pipeline.XOR_PARAMS["close"])
         n_px, v_frac = fusion.evidence(fusion.box_to_aligned(boxes, r["H"]), mask, r["valid"], p["pad"])
         keep = fusion.keep_flags(n_px, v_frac, p["min_px"], p["min_valid"])
+        if self.s.xor_adaptive:  # tuỳ chọn: box phải nổi hẳn so với nền XOR quanh nó (chưa chọn tham số trên val)
+            d_in, d_ring = fusion.density_evidence(fusion.box_to_aligned(boxes, r["H"]), mask, r["valid"], p["pad"],
+                                                   self.s.xor_adaptive_ring)
+            keep = fusion.keep_flags_adaptive(n_px, v_frac, d_in, d_ring, p["min_px"], p["min_valid"], self.s.xor_adaptive_ratio)
+        valid_px = int(np.count_nonzero(r["valid"]))
+        density = float(np.count_nonzero(mask)) / valid_px if valid_px else 0.0
         t2 = time.perf_counter()
         dets, items, removed = [], [], 0
         for d, k, n, v in zip(yolo, keep, n_px, v_frac):
             if not k:
                 removed += 1
-                items.append((d.box, f"loại · {d.label} {d.score:.2f}", (150, 150, 150)))
+                items.append((d.box, f"loai · {d.label} {d.score:.2f}", (150, 150, 150)))
                 continue
             if v < p["min_valid"]:
                 det = Detection(d.label, d.score, d.box, "yolo", "không xác minh được với ảnh mẫu (sát viền sau căn chỉnh), giữ nguyên")
@@ -637,14 +826,22 @@ class PCBInspector:
             dets.append(det)
             items.append((det.box, f"{det.label} {det.score:.2f}", CLASS_RGB.get(det.label, (255, 0, 0))))
         a = Analysis("fusion", render(r["defect"], items, self.s.max_display_side), dets, Path(str(defect_path)).name,
-                     defect.shape[:2], {"conf": conf, "min_px": p["min_px"], "pad": p["pad"], "removed": removed, "device": self.device},
+                     defect.shape[:2], {"conf": conf, "class_conf": self.class_thresholds or None, "min_px": p["min_px"], "pad": p["pad"], "removed": removed,
+                      "xor_adaptive": bool(self.s.xor_adaptive), "xor_change_density": round(density, 4), "device": self.device},
                      {"yolo": (t1 - t0) * 1e3, "xor_verify": (t2 - t1) * 1e3, "total": (time.perf_counter() - t0) * 1e3},
                      extra_images={"xor_map": self._xor_map(r)}, crops=evidence_crops(r["defect"], dets), score_kind="detector (YOLO)")
+        self._quality_notes(a, defect)
+        a.notes.append(f"Mật độ điểm thay đổi XOR: {density:.1%} diện tích hợp lệ"
+                       + (" (chế độ thích nghi bật: box phải nổi hẳn so với nền quanh nó)." if self.s.xor_adaptive else "."))
         if removed:
             a.notes.append(f"Đã loại {removed}/{len(yolo)} vùng YOLO không khác ảnh mẫu (vẽ màu xám): thường là chi tiết thiết kế "
                            "của bo bị nhầm thành lỗi.")
-        a.notes.append("Quy tắc này được đánh giá trên tập test (xem tab Thông tin mô hình). Số đo dùng ngưỡng tin cậy theo từng lớp "
-                       "(configs/thresholds.json), còn demo dùng một ngưỡng chung nên kết quả có thể khác.")
+        if self.class_thresholds:
+            a.notes.append("Quy tắc này được đánh giá trên tập test (xem tab Thông tin mô hình) với ngưỡng tin cậy theo từng lớp; demo dùng "
+                           "cùng ngưỡng đó (thanh trượt là mức sàn chung). Ảnh xoay, nghiêng, mờ hoặc khác sáng nằm ngoài điều kiện đã đo.")
+        else:
+            a.notes.append("Quy tắc này được đánh giá trên tập test (xem tab Thông tin mô hình). Số đo dùng ngưỡng tin cậy theo từng lớp "
+                           "(configs/thresholds*.json), còn demo đang dùng một ngưỡng chung nên kết quả có thể khác.")
         self._finish(a)
         return a
 
