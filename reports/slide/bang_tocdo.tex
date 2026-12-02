@@ -1,0 +1,18 @@
+\begin{center}
+\scriptsize
+\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{ll|rr}
+\toprule
+\textbf{Thiết bị} & \textbf{Phương pháp} & \textbf{Tổng, trung vị (ms)} & \textbf{p95 (ms)} \\ \midrule
+cuda:0 & YOLO, chế độ Nhanh & 138 & 187 \\
+cuda:0 & YOLO, chế độ Chính xác & 204 & 349 \\
+cuda:0 & SIFT + XOR + phân loại & 2530 & 4680 \\
+cuda:0 & YOLO + lọc XOR & 1460 & 1684 \\
+cpu & YOLO, chế độ Nhanh & 449 & 548 \\
+cpu & YOLO, chế độ Chính xác & 3584 & 9781 \\
+cpu & SIFT + XOR + phân loại & 6386 & 6896 \\
+cpu & YOLO + lọc XOR & 3378 & 7439 \\
+\bottomrule
+\end{tabular}
+\par\vspace{2pt}{\tiny \texttt{results/speed.csv}, trung vị 20 lần đo mỗi bước, đã khởi động. GPU NVIDIA GeForce RTX 3050 6GB Laptop GPU, CPU Intel64 Family 6 Model 151 Stepping 2, GenuineIntel, torch 2.14.1+cu126.}
+\end{center}

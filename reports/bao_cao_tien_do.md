@@ -1,5 +1,7 @@
 # Báo cáo tiến độ và kết quả đề tài
 
+> Bản tiến độ ngày 11/11/2026, chưa gồm `pcb_final_aug`, kết hợp YOLO + XOR cho mô hình cuối và đo độ bền. Số liệu mới nhất xem `README.md` và `reports/paper/bao_cao_pcb.pdf`.
+
 **Đề tài:** Phát hiện và phân loại lỗi trên bảng mạch in PCB  
 **Ngày cập nhật:** 11/11/2026  
 **Trạng thái:** Đã có dữ liệu chia theo bo, kết quả YOLO trên validation và test, phân tích lỗi (gồm 307 dương tính giả trên test), ngưỡng tin cậy theo lớp, pipeline XOR, kết hợp YOLO + lọc XOR (precision test 0,609 → 0,966) và demo.
@@ -23,7 +25,7 @@ Các điểm cần trình bày chính xác:
 |---|---|
 | Mã nguồn và hướng dẫn chạy | `README.md`, `requirements.txt`, `configs/`, `data/io/`, `tools/`, `demo/`, `tests/` |
 | Dataset YOLO đã chuyển đổi | Không lưu trong git; tạo lại từ bộ gốc bằng `data/io/divide_data.py` |
-| Weights | Không lưu trong git (`*.pt` bị chặn); lưu trên Hugging Face, demo tải qua `HF_MODEL_REPO` |
+| Weights | Không lưu trong git (`*.pt` bị chặn); nộp kèm dự án, chép vào `models/` |
 | Kết quả và phân tích | CSV, biểu đồ và ảnh trong `results/`; bảng tự sinh ở `reports/bang_so_lieu.md` |
 | Demo | `demo/app.py` (Gradio): YOLO một ảnh, và tùy chọn so với ảnh mẫu (SIFT + XOR) |
 
@@ -79,7 +81,7 @@ python tools/analyze_errors.py --weights models/best.pt --data configs/data_boar
 python tools/make_report_tables.py
 ```
 
-Chạy `analyze_errors.py` với `--conf 0.4`, `0.5`, `0.6` (tên `val_conf_0.4`, ...) trước `select_thresholds.py`. Chỉ đánh giá test sau khi chốt mô hình và ngưỡng trên validation. Demo: `python demo/app.py` (cần `models/best.pt` hoặc `HF_MODEL_REPO`). Quy ước Git: mỗi thành viên làm trên nhánh riêng, push và mở pull request; không commit dataset, `runs/` hay `*.pt`.
+Chạy `analyze_errors.py` với `--conf 0.4`, `0.5`, `0.6` (tên `val_conf_0.4`, ...) trước `select_thresholds.py`. Chỉ đánh giá test sau khi chốt mô hình và ngưỡng trên validation. Demo: `python demo/app.py` (cần `models/best.pt`). Quy ước Git: mỗi thành viên làm trên nhánh riêng, push và mở pull request; không commit dataset, `runs/` hay `*.pt`.
 
 ## 3. Các thí nghiệm
 
@@ -205,7 +207,7 @@ P, R gộp trên test (601 nhãn): trước 573/(573+6+307) ≈ 0,647 và 573/60
 
 245 box thừa còn lại có 229 box nằm ở 4 vị trí trên, với độ tin cậy 0,59–0,63 ở hai vị trí đầu. Ngưỡng chọn trên validation không loại được chúng mà không làm mất box đúng. Các hướng, theo mức hợp lý:
 
-1. **So khớp với bo mẫu (XOR) — đã chạy (`tools/fusion.py`, `tools/eval_fusion.py`).** Giữ box YOLO chỉ khi mặt nạ XOR (đã căn chỉnh, lọc nhiễu) có ít nhất `min_px` pixel khác biệt trong box (mở rộng 8 px); box không xác minh được (gần viền đen do warp) được giữ. `min_px = 10` chọn trên validation với ràng buộc recall val giảm không quá 0,01: F1 val 0,9727 → 0,9735, và ổn định với `min_px` từ 10 đến 100 rồi giảm từ 200 (recall tụt, `results/fusion_val_sweep.csv`). Validation gần như không có hotspot (18 → 17 box thừa) nên hiệu quả chủ yếu thể hiện trên test, được chạy đúng một lần (`results/fusion_test.csv`, ngưỡng conf theo lớp, P/R gộp, khớp cùng lớp ở IoU 0,5, 0 ảnh căn chỉnh thất bại):
+1. **So khớp với bo mẫu (XOR) — đã chạy (`tools/fusion.py`, `tools/eval_fusion.py`).** Giữ box YOLO chỉ khi mặt nạ XOR (đã căn chỉnh, lọc nhiễu) có ít nhất `min_px` pixel khác biệt trong box (mở rộng 8 px); box không xác minh được (gần viền đen do warp) được giữ. `min_px = 10` chọn trên validation với ràng buộc recall val giảm không quá 0,01: F1 val 0,9727 → 0,9735, và ổn định với `min_px` từ 10 đến 100 rồi giảm từ 200 (recall tụt, `results/fusion_val_sweep.csv`). Validation gần như không có hotspot (18 → 17 box thừa) nên hiệu quả chủ yếu thể hiện trên test, được chạy một lần cho mỗi mô hình, trên test đã dùng cho phân tích lỗi (`results/fusion_test.csv`, ngưỡng conf theo lớp, P/R gộp, khớp cùng lớp ở IoU 0,5, 0 ảnh căn chỉnh thất bại):
 
 | Phương pháp | TP | FP | FN | P | R | F1 |
 |---|---:|---:|---:|---:|---:|---:|

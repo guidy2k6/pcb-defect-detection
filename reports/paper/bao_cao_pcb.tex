@@ -293,8 +293,8 @@ TRƯỜNG ĐẠI HỌC KHOA HỌC TỰ NHIÊN\par}
 \begin{tabular}{@{}l@{\hspace{0.4cm}}p{9cm}@{}}
 Học phần: & \biamon \\[6pt]
 Giảng viên hướng dẫn: & \biagv \\[6pt]
-Sinh viên thực hiện: & \biahoten \\[6pt]
-Lớp: & \bialop \\
+Sinh viên thực hiện: & \biahoten \\
+% Dòng "Lớp:" bị bỏ vì \bialop chưa được định nghĩa (báo cáo không biên dịch được). Thêm lại: \newcommand{\bialop}{<tên lớp>} cạnh \biamon rồi thêm dòng "Lớp: & \bialop \\".
 \end{tabular}
 
 \vfill
@@ -327,15 +327,15 @@ Bo mạch in (Printed Circuit Board, PCB) là nền tảng của hầu hết thi
 
 Những năm gần đây, các mạng học sâu phát hiện đối tượng như YOLO cho kết quả cao trên bài toán này. Tuy nhiên, khi gặp bo mạch chưa từng thấy lúc huấn luyện, mô hình dễ nhầm chi tiết thiết kế cố định của bo với lỗi, làm số box thừa tăng mạnh. Ngược lại, kỹ thuật đối chiếu với ảnh bo mẫu không lỗi (căn chỉnh SIFT rồi XOR hai ảnh) nhìn thẳng vào chỗ khác biệt giữa hai ảnh, nhưng chỉ khoanh vùng thô.
 
-Xuất phát từ nhận xét đó, đề tài kết hợp hai hướng: dùng YOLOv8 để phát hiện và phân loại lỗi, rồi dùng bản đồ khác biệt XOR giữa ảnh bo và ảnh bo mẫu để kiểm chứng từng box của YOLO. Dữ liệu được chia \textbf{theo bo mạch} để kết quả phản ánh khả năng với bo chưa từng thấy. Trên tập test gồm hai bo không nằm trong huấn luyện, bộ lọc XOR loại $348/368$ box thừa mà giữ nguyên $573$ box đúng, đưa precision từ $0.6089$ lên $0.9663$.
+Xuất phát từ nhận xét đó, đề tài kết hợp hai hướng: dùng YOLOv8 để phát hiện và phân loại lỗi, rồi dùng bản đồ khác biệt XOR giữa ảnh bo và ảnh bo mẫu để kiểm chứng từng box của YOLO. Dữ liệu được chia \textbf{theo bo mạch} để kết quả phản ánh khả năng với bo chưa từng thấy. Trên tập test gồm hai bo không nằm trong huấn luyện, bộ lọc XOR loại $418/436$ box thừa mà giữ nguyên $580$ box đúng, đưa precision từ $0.5709$ lên $0.9699$.
 
 Báo cáo gồm mười chương, bố trí theo sườn của một đề tài nghiên cứu: mục tiêu, tổng quan tình hình nghiên cứu, sự cấp thiết, nội dung nghiên cứu chính, cách tiếp cận và kỹ thuật (Chương 1); các nội dung thực hiện và kết quả (Chương 2 đến Chương 8); tiến độ, sản phẩm và khả năng ứng dụng (Chương 9); kết luận và hướng phát triển (Chương 10).
 
 \begin{luuy}[title={Quy ước khi đọc báo cáo}]
 \begin{itemize}
   \item Số liệu lấy từ thư mục \texttt{configs/} và \texttt{results/} của mã nguồn, giữ nguyên chữ số thập phân.
-  \item Tập \textbf{val} chỉ dùng để chọn mô hình, tham số và ngưỡng. Tập \textbf{test} chỉ chạy một lần cho phương án đã chốt.
-  \item Mục 8.4 và 8.5 để trống vì cần hình ảnh hoặc liên kết thật chưa có ở thời điểm viết.
+  \item Tập \textbf{val} chỉ dùng để chọn mô hình, tham số và ngưỡng. Tập \textbf{test} chỉ dùng để báo cáo: mỗi mô hình được đánh giá một lần trên test (riêng \texttt{pcb\_v8s\_board} chạy lại một lần bằng \texttt{--force} để sửa tên lớp, số liệu tổng không đổi). Test đã được dùng cho hai mô hình, cho phân tích lỗi và cho bộ lọc XOR nên không còn độc lập tuyệt đối (Mục 10.2).
+  \item Mục 8.4 là ảnh chụp giao diện demo; mục 8.5 nêu cách lấy trọng số mô hình.
   \item Các sơ đồ mô tả quy trình và thuật toán (có ghi "sơ đồ minh hoạ" trong chú thích) vẽ bằng TikZ để giải thích ý tưởng, không phải ảnh thật của bộ dữ liệu. Các biểu đồ cột và điểm vẽ trực tiếp từ số liệu trong bảng của báo cáo.
   \item Cách đánh số mục (Mục 6, Mục 6.5) khớp với các chỗ trỏ đến báo cáo trong \texttt{README.md} và \texttt{demo/config.py}.
 \end{itemize}
@@ -411,11 +411,11 @@ Xây dựng và đánh giá một hệ thống phát hiện, định vị và ph
 \toprule
 \textbf{TT} & \textbf{Mục tiêu cụ thể} & \textbf{Kết quả đạt được} \\ \midrule
 1 & Chuẩn bị dữ liệu: đổi nhãn VOC sang YOLO, chia theo bo ($6/2/2$), kiểm toán rò rỉ (Chương 2) & Không có bo nào xuất hiện ở hơn một tập (180 dòng kiểm toán) \\ \midrule
-2 & Huấn luyện và so sánh YOLOv8, chọn mô hình trên val (Chương 3, 5) & Chọn \texttt{pcb\_v8s\_board}; test mAP50 $0.9720$ \\ \midrule
+2 & Huấn luyện và so sánh YOLOv8, chọn mô hình trên val (Chương 3, 5) & Chọn \texttt{pcb\_final\_aug}; test mAP50 $0.9730$ \\ \midrule
 3 & Cài đặt đường SIFT + XOR và bộ phân loại ảnh cắt (Chương 4, 5) & Box XOR: F1 $0.6376$ ở IoU $0.5$ (test); phân loại đúng $0.9169$ trên box tìm được \\ \midrule
 4 & Phân tích lỗi bộ phát hiện, chọn ngưỡng theo lớp (Chương 6) & Precision test thấp do box thừa ở chi tiết cố định của bo \\ \midrule
-5 & Đề xuất và đánh giá bộ lọc YOLO + XOR (Chương 7) & Box thừa $368 \to 20$, giữ nguyên $573$ box đúng; $P$ $0.6089 \to 0.9663$ \\ \midrule
-6 & Xây dựng demo, kiểm thử, đóng gói (Chương 8) & Demo Gradio 4 chế độ, 32 hàm kiểm thử, CI, Docker \\ \bottomrule
+5 & Đề xuất và đánh giá bộ lọc YOLO + XOR (Chương 7) & Box thừa $436 \to 18$, giữ nguyên $580$ box đúng; $P$ $0.5709 \to 0.9699$ \\ \midrule
+6 & Xây dựng demo, kiểm thử, đóng gói (Chương 8) & Demo Gradio 4 chế độ, 101 ca kiểm thử, CI, Docker \\ \bottomrule
 \end{tabular}
 \end{table}
 
@@ -460,7 +460,7 @@ Nguyễn Việt Thắng và cs. (2016) \tlr{thang} & linh kiện trên bo lắp 
 Nguyễn Văn Trường, Nguyễn Đức Linh (2020) \tlr{truong} & linh kiện, ảnh tự thu & Darknet-53 & khoảng $96\%$; $120$ bo/giờ \\ \midrule
 Nguyễn Ngọc Đức và cs. (2025) \tlr{duc} & linh kiện, dữ liệu tự xây dựng & YOLOv5 + CBAM & $97\%$ (ánh sáng tốt, nền trắng) \\ \midrule
 Phạm Thu Hà và cs. (2025) \tlr{ha} & dữ liệu Bắc Kinh, ảnh $600\times600$ & Faster R-CNN so với YOLOv8 & $99.6\%$ ($1.37$ s) so với $95\%$ ($0.26$ s) \\ \midrule
-\textbf{Đề tài này} & bo trần, 6 loại lỗi, chia theo bo & YOLOv8s + SIFT--XOR + lọc XOR & test: $P$ $0.9663$, $R$ $0.9534$, $F1$ $0.9598$ \\ \bottomrule
+\textbf{Đề tài này} & bo trần, 6 loại lỗi, chia theo bo & YOLOv8s + SIFT--XOR + lọc XOR & test: $P$ $0.9699$, $R$ $0.9651$, $F1$ $0.9675$ \\ \bottomrule
 \end{longtable}
 \end{center}
 
@@ -636,7 +636,7 @@ Hình~\ref{fig:tongquan} tóm tắt ba hướng tiếp cận và cách chúng li
 
 \begin{itemize}
   \item \textbf{Thực nghiệm so sánh:} mỗi phương án được chạy trên cùng tập dữ liệu và đo bằng cùng một cách tính; chỉ so trực tiếp các dòng cùng cách tính.
-  \item \textbf{Chia theo bo, val để chọn, test để báo cáo:} cả bo thuộc đúng một tập (Mục 2.3). Mô hình, tham số và ngưỡng chọn trên val; test chạy một lần cho phương án đã chốt (Mục 3.3).
+  \item \textbf{Chia theo bo, val để chọn, test để báo cáo:} cả bo thuộc đúng một tập (Mục 2.3). Mô hình, tham số và ngưỡng chọn trên val; mỗi mô hình đọc test một lần, nhưng test đã dùng cho phân tích lỗi (Mục 3.3; giới hạn ở Mục 10.2).
   \item \textbf{Khớp box:} ghép box dự đoán với box nhãn theo IoU, tham lam theo độ ưu tiên giảm dần, mỗi box dùng tối đa một lần.
   \item \textbf{Tái lập:} cố định seed $0$ và \texttt{deterministic=True}; tham số mỗi lần huấn luyện ghi vào \texttt{configs/\allowbreak train\_params.md}; mã nguồn có kiểm thử tự động.
 \end{itemize}
@@ -878,6 +878,7 @@ python tools/train.py --name pcb_v8s_board --model yolov8s.pt \
 \texttt{pcb\_v8s} & ngẫu nhiên & v8s & 1024 & chạy ngày 06/10/2026 ngoài repo, không ghi lại phiên bản Ultralytics và Python \\
 \texttt{pcb\_v8n\_random} & ngẫu nhiên & v8n & 1024 & dừng sớm ở epoch 98 (tốt nhất: 68), 3.5 giờ \\
 \texttt{pcb\_v8s\_board} & theo bo & v8s & 1024 & bị ngắt, chạy tiếp từ epoch 36; dừng sớm ở epoch 60 (tốt nhất: 30) \\
+\texttt{pcb\_final\_aug} & theo bo & v8s & 1024 & thêm augmentation chịu nhiễu; tạm dừng sau epoch 62, chạy tiếp từ \texttt{last.pt}; dừng sớm ở epoch 83 (tốt nhất: 53) \\
 \texttt{pcb\_v8n\_board} & theo bo & v8n & 1024 & máy tắt giữa chừng, chạy tiếp từ \texttt{last.pt}; dừng sớm ở epoch 78 (tốt nhất: 48), 1.9 giờ \\
 \texttt{pcb\_best\_640} & theo bo & v8s & 640 & chạy ở \texttt{imgsz} 640 \\ \bottomrule
 \end{tabular}
@@ -894,11 +895,11 @@ python tools/train.py --name pcb_v8s_board --model yolov8s.pt \
 
 \begin{itemize}
   \item \textbf{Val} dùng khi phát triển: chọn mô hình, ngưỡng, tham số.
-  \item \textbf{Test} chỉ đánh giá khi báo cáo cuối. \texttt{tools/eval.py} từ chối ghi đè \texttt{results/test\_metrics.csv} nếu chưa có \texttt{--force}. Test được chạy lại bằng \texttt{--force} một lần để sửa tên lớp; số liệu tổng không đổi.
+  \item \textbf{Test} dùng để báo cáo: mỗi mô hình đọc test một lần. \texttt{tools/eval.py} từ chối ghi đè \texttt{results/test\_metrics.csv} nếu chưa có \texttt{--force}; \texttt{--force} được dùng hai lần (chạy lại \texttt{pcb\_v8s\_board} để sửa tên lớp, số liệu tổng không đổi; và chạy \texttt{pcb\_final\_aug}). Test cũng đã được dùng cho phân tích lỗi (Chương 6) và cho bộ lọc XOR (Chương 7), nên không còn là tập chưa từng nhìn (Mục 10.2).
   \item \textbf{Thời gian} (ms/ảnh) là tổng tiền xử lý, suy luận và hậu xử lý do Ultralytics đo.
 \end{itemize}
 
-Nguyên tắc ở Mục 3.3 được thể hiện ở \hinhref{giaothuc}: val quyết định mọi lựa chọn, test chỉ được chạm vào sau khi đã chốt.
+Nguyên tắc ở Mục 3.3 được thể hiện ở \hinhref{giaothuc}: val quyết định mọi lựa chọn; mỗi mô hình đọc test một lần sau khi đã chốt (test đã được dùng thêm cho phân tích lỗi, Mục 10.2).
 
 \begin{figure}[H]
 \centering
@@ -907,13 +908,13 @@ Nguyên tắc ở Mục 3.3 được thể hiện ở \hinhref{giaothuc}: val qu
 \node[khoi,text width=30mm] (h) at (3.4,0) {\textbf{Huấn luyện YOLOv8}\\v8s, v8n; \texttt{imgsz} 1024, 640\\seed 0, patience 30};
 \node[khoi moi,text width=26mm] (v) at (7.0,0) {\textbf{Val} (bo 07, 11)\\chọn mô hình,\\ngưỡng, tham số};
 \node[quyet,text width=18mm] (d) at (10.5,0) {Đã chốt\\phương án?};
-\node[khoi ra,text width=25mm] (te) at (14.3,0) {\textbf{Test} (bo 08, 12)\\chạy \textbf{một lần}};
+\node[khoi ra,text width=25mm] (te) at (14.3,0) {\textbf{Test} (bo 08, 12)\\mỗi mô hình \textbf{một lần}};
 \draw[mui] (t)--(h); \draw[mui] (h)--(v); \draw[mui] (v)--(d);
 \draw[mui] (d)--node[above,nhan]{rồi}(te);
 \draw[mui net] (d.north) -- ++(0,1.0) -| node[pos=0.25,above,nhan]{chưa: đổi mô hình hoặc tham số} (h.north);
 \node[nhan,align=center,text width=5.2cm] at (12.6,-1.35) {\texttt{tools/eval.py} từ chối ghi đè\\\texttt{test\_metrics.csv} nếu thiếu \texttt{--force}};
 \end{tikzpicture}
-\caption{Giao thức huấn luyện và đánh giá. Test chỉ được chạy cho phương án đã chốt trên val.}
+\caption{Giao thức huấn luyện và đánh giá. Mỗi mô hình đọc test một lần sau khi chốt trên val; test đã dùng thêm cho phân tích lỗi (Mục 10.2).}
 \label{fig:giaothuc}
 \end{figure}
 
@@ -1184,6 +1185,7 @@ trong đó $(w,h)$ là kích thước box; vùng cắt được dịch vào tron
 \texttt{pcb\_v8s} & ngẫu nhiên & v8s & 1024 & 0.9728 & 0.9473 & 0.9672 & 0.5437 & 24.90 \\
 \texttt{pcb\_v8n\_board} & theo bo & v8n & 1024 & 0.9728 & 0.9165 & 0.9722 & 0.5195 & 13.33 \\
 \texttt{pcb\_v8s\_board} & theo bo & v8s & 1024 & 0.9752 & 0.9582 & 0.9782 & 0.5507 & 24.19 \\
+\texttt{pcb\_final\_aug} & theo bo & v8s & 1024 & 0.9676 & 0.9646 & 0.9749 & 0.5300 & 24.08 \\
 \texttt{pcb\_best\_640} & theo bo & v8s & 640 & 0.9864 & 0.8945 & 0.9552 & 0.4963 & 11.71 \\ \bottomrule
 \end{tabular}
 \end{table}
@@ -1191,7 +1193,8 @@ trong đó $(w,h)$ là kích thước box; vùng cắt được dịch vào tron
 \begin{itemize}
   \item \textbf{v8s so với v8n} (cùng cách chia, cùng \texttt{imgsz}): v8s có mAP50-95 và recall cao hơn ($0.5507$ so với $0.5195$ khi chia theo bo), đổi lại thời gian suy luận gần gấp đôi ($24.19$ so với $13.33$ ms/ảnh).
   \item \textbf{\texttt{imgsz} 640 so với 1024} (v8s, chia theo bo): mAP50 $0.9552$ so với $0.9782$, recall $0.8945$ so với $0.9582$; nhanh hơn ($11.71$ ms/ảnh) nhưng kém chính xác.
-  \item \textbf{Mô hình được chọn: \texttt{pcb\_v8s\_board}}, dựa trên val chia theo bo: mAP50-95 $0.551$ so với $0.519$ của v8n; bỏ sót $11$ so với $26$ và nhầm lớp $3$ so với $11$ (Mục 6.2).
+  \item \textbf{Kiến trúc v8s} được chọn thay v8n, dựa trên val chia theo bo: mAP50-95 $0.551$ so với $0.519$; bỏ sót $11$ so với $26$ và nhầm lớp $3$ so với $11$ (Mục 6.2).
+  \item \textbf{Mô hình cuối: \texttt{pcb\_final\_aug}} (v8s, thêm augmentation chịu nhiễu), chốt trên val trước khi chạy test. Quy tắc chọn được viết \emph{sau khi} đã xem độ bền trên val: (a) mAP50 val ảnh gốc không thấp hơn \texttt{pcb\_v8s\_board} quá $1$ điểm ($0.9749$ so với $0.9782$); (b) mAP50 trung bình qua $12$ mức nhiễu cao hơn ($0.9784$ so với $0.9441$). Cả hai đạt. Đánh đổi: mAP50-95 val giảm $0.551 \to 0.530$, chủ yếu do Missing Hole. Một seed, val $20$ ảnh mỗi lớp.
 \end{itemize}
 \hinhref{danhdoi} đặt các lần chạy theo chia bo và theo chia ngẫu nhiên lên cùng một mặt phẳng độ chính xác (mAP50-95 trên val) và thời gian suy luận.
 
@@ -1224,24 +1227,28 @@ trong đó $(w,h)$ là kích thước box; vùng cắt được dịch vào tron
 \end{itemize}
 \end{luuy}
 
-\muc{5.2. Kết quả trên test (chạy một lần)}
+\muc{5.2. Kết quả trên test (mỗi mô hình đọc test một lần)}
+
+\emph{Lưu ý:} mỗi mô hình đọc test một lần, nhưng test đã được dùng cho phân tích lỗi (Mục 6) và cho quyết định chạy bộ lọc XOR; các số dưới đây vì vậy không phải kết quả của một tập kiểm tra hoàn toàn chưa nhìn (Mục 10.2).
 
 \needspace{8\baselineskip}
-Mô hình \texttt{pcb\_v8s\_board}, \texttt{imgsz} 1024. Test gồm 120 ảnh, 601 box.
+Mô hình cuối \texttt{pcb\_final\_aug}, \texttt{imgsz} 1024; \texttt{pcb\_v8s\_board} đưa vào để so sánh. Test gồm 120 ảnh, 601 box.
 \begin{table}[H]
 \centering
 \small
-\caption{YOLOv8s (\texttt{pcb\_v8s\_board}) trên val và test}\label{tab:valtest}
+\caption{YOLOv8s trên val và test: \texttt{pcb\_final\_aug} (mô hình cuối) và \texttt{pcb\_v8s\_board}}\label{tab:valtest}
 \begin{tabular}{l|cccc|r}
 \toprule
 \textbf{Tập} & $P$ & $R$ & mAP50 & mAP50-95 & ms/ảnh \\ \midrule
-val (bo 07, 11) & 0.9752 & 0.9582 & 0.9782 & 0.5507 & 24.19 \\
-test (bo 08, 12) & 0.8543 & 0.9336 & 0.9720 & 0.5162 & 25.71 \\ \bottomrule
+\texttt{pcb\_final\_aug}, val (bo 07, 11) & 0.9676 & 0.9646 & 0.9749 & 0.5300 & 24.08 \\
+\texttt{pcb\_final\_aug}, test (bo 08, 12) & 0.8502 & 0.9305 & 0.9730 & 0.5127 & 25.70 \\ \midrule
+\texttt{pcb\_v8s\_board}, val (bo 07, 11) & 0.9752 & 0.9582 & 0.9782 & 0.5507 & 24.19 \\
+\texttt{pcb\_v8s\_board}, test (bo 08, 12) & 0.8543 & 0.9336 & 0.9720 & 0.5162 & 25.71 \\ \bottomrule
 \end{tabular}
 \end{table}
 \begin{itemize}
-  \item mAP50 giảm ít ($0.9782 \to 0.9720$), nhưng \textbf{precision giảm mạnh} ($0.9752 \to 0.8543$): trên bo chưa thấy, mô hình sinh nhiều box thừa. Nguyên nhân được phân tích ở Chương 6.
-  \item Recall giảm nhẹ ($0.9582 \to 0.9336$).
+  \item \texttt{pcb\_final\_aug}: mAP50 giảm ít ($0.9749 \to 0.9730$), nhưng \textbf{precision giảm mạnh} ($0.9676 \to 0.8502$): trên bo chưa thấy, mô hình sinh nhiều box thừa. \texttt{pcb\_v8s\_board} cùng xu hướng ($0.9752 \to 0.8543$). Trên test hai mô hình không khác đáng kể (mAP50 $0.9730$ so với $0.9720$, mAP50-95 $0.5127$ so với $0.5162$). Nguyên nhân box thừa được phân tích ở Chương 6.
+  \item Recall giảm nhẹ ($0.9646 \to 0.9305$ với \texttt{pcb\_final\_aug}).
 \end{itemize}
 
 \hinhref{valtest} trực quan hoá \bangref{valtest}: mAP50 gần như giữ nguyên, recall giảm nhẹ, riêng precision tụt rõ.
@@ -1252,12 +1259,12 @@ test (bo 08, 12) & 0.8543 & 0.9336 & 0.9720 & 0.5162 & 25.71 \\ \bottomrule
 \begin{axis}[bieudo,height=5.6cm,ymax=1.28,
   symbolic x coords={P,R,mAP50,mAP50-95},xtick=data,
   xticklabels={Precision ($P$),Recall ($R$),mAP50,mAP50-95}]
-\addplot[fill=orange!75,draw=camdam] coordinates {(P,0.9752)(R,0.9582)(mAP50,0.9782)(mAP50-95,0.5507)};
-\addplot[fill=green!55!black!70,draw=luc] coordinates {(P,0.8543)(R,0.9336)(mAP50,0.9720)(mAP50-95,0.5162)};
+\addplot[fill=orange!75,draw=camdam] coordinates {(P,0.9676)(R,0.9646)(mAP50,0.9749)(mAP50-95,0.5300)};
+\addplot[fill=green!55!black!70,draw=luc] coordinates {(P,0.8502)(R,0.9305)(mAP50,0.9730)(mAP50-95,0.5127)};
 \legend{{val (bo 07, 11)},{test (bo 08, 12)}}
 \end{axis}
 \end{tikzpicture}
-\caption{YOLOv8s (\texttt{pcb\_v8s\_board}) trên val và test. Precision giảm từ $0.9752$ xuống $0.8543$ khi gặp bo chưa từng thấy.}
+\caption{YOLOv8s (\texttt{pcb\_final\_aug}) trên val và test. Precision giảm từ $0.9676$ xuống $0.8502$ khi gặp bo chưa từng thấy.}
 \label{fig:valtest}
 \end{figure}
 
@@ -1429,7 +1436,7 @@ Spurious Copper (SC) & 0 & 0 & 0 & 0 & 0 & 56 & 56 \\ \bottomrule
 \begin{table}[H]
 \centering
 \small
-\caption{$P$, $R$, AP50 và AP50-95 theo lớp của YOLOv8s trên test (\texttt{results/pcb\_v8s\_board\_test/metrics\_per\_class.csv})}\label{tab:theolop}
+\caption{$P$, $R$, AP50 và AP50-95 theo lớp của YOLOv8s (\texttt{pcb\_v8s\_board}) trên test (\texttt{results/pcb\_v8s\_board\_test/metrics\_per\_class.csv})}\label{tab:theolop}
 \begin{tabular}{l|r|cccc}
 \toprule
 \textbf{Lớp} & \textbf{Số box} & $P$ & $R$ & AP50 & AP50-95 \\ \midrule
@@ -1453,7 +1460,7 @@ Spurious Copper & 100 & 0.9514 & 0.9900 & 0.9705 & 0.4896 \\ \midrule
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.8\textwidth]{pcb_v8s_board_test/confusion_matrix_normalized.png}
-\caption{Ma trận nhầm lẫn chuẩn hoá của YOLOv8s trên test (do Ultralytics sinh). Hàng: lớp dự đoán; cột: lớp thật. Cột \emph{background}: box dự đoán không ứng với nhãn nào (báo thừa); hàng \emph{background}: nhãn bị bỏ sót.}
+\caption{Ma trận nhầm lẫn chuẩn hoá của YOLOv8s (\texttt{pcb\_v8s\_board}) trên test (do Ultralytics sinh). Hàng: lớp dự đoán; cột: lớp thật. Cột \emph{background}: box dự đoán không ứng với nhãn nào (báo thừa); hàng \emph{background}: nhãn bị bỏ sót.}
 \label{fig:nhamlan_yolo}
 \end{figure}
 
@@ -1480,9 +1487,26 @@ Dữ liệu huấn luyện là ảnh chụp thẳng, đủ sáng; ảnh thực t
   \caption{Đường cong mAP50 và recall theo mức xoay, nghiêng, mờ, tối trên tập test (vẽ từ \texttt{results/robustness.csv} bằng \texttt{tools/plot\_robustness.py}).}
   \label{fig:chiunhieu_test}
   \end{figure}
-  % TODO sau khi có số liệu: viết 2-3 gạch đầu dòng nhận xét (mức nào mô hình cũ tụt, mô hình có augmentation hơn bao nhiêu, mức nào không hơn).
+  \textbf{Nhận xét} (mAP50 trên test, từ \texttt{results/robustness.csv}; \texttt{pcb\_final\_aug} so với \texttt{pcb\_v8s\_board}):
+  \begin{itemize}
+    \item \textbf{Mô hình cũ tụt mạnh ở:} xoay $15^\circ$ ($0.578$, từ $0.972$ ở ảnh gốc), blur $\sigma=5$ ($0.781$) và nghiêng $15\%$ ($0.820$). Xoay $45^\circ$ cũng tụt ($0.414$) nhưng độ khít nhãn chỉ $0.48$ nên phần lớn mức tụt đến từ nhãn bị nở, không kết luận về mô hình ở mức này.
+    \item \textbf{Mô hình có augmentation hơn:} xoay $15^\circ$ ($0.948$, $+0.370$), blur $\sigma=5$ ($0.902$, $+0.121$), nghiêng $15\%$ ($0.915$, $+0.096$), nghiêng $10\%$ ($+0.059$), motion blur ($+0.031$). Trên ảnh gốc hai mô hình ngang nhau ($0.973$ so với $0.972$).
+    \item \textbf{Mô hình có augmentation không hơn, thậm chí kém:} xoay $90^\circ$ ($0.913$ so với $0.956$, $-0.044$), nghiêng $5\%$ ($-0.040$), tối $50\%$ ($-0.023$), xoay $180^\circ$ ($-0.015$), blur $\sigma=2$ và $3$ ($-0.011$, $-0.012$). Nhóm chưa xác định nguyên nhân.
+    \item \textbf{Trung bình:} qua 12 mức nhiễu (bỏ ảnh gốc và xoay $45^\circ$), mAP50 trung bình là $0.934$ so với $0.890$. Quy tắc chọn mô hình dùng chỉ số này trên val; trên val mô hình có augmentation tốt hơn hoặc ngang ở mọi mức, còn trên test thì không (các mức kém hơn ở trên), nên kết luận đúng là \emph{hơn rõ ở xoay nhỏ, blur nặng, nghiêng nhiều; kém ở một số mức nhẹ}.
+    \item \textbf{Giới hạn:} một seed, hai bo test, 120 ảnh, 601 box; chênh lệch dưới khoảng $0.02$ nên coi là nhiễu đo.
+  \end{itemize}
 }{%
   \par\textcolor{red}{\textbf{CHƯA CÓ SỐ LIỆU:} chạy \texttt{tools/eval\_robustness.py} và \texttt{tools/plot\_robustness.py --split test} để sinh bảng và hình cho mục này.}\par
+}
+
+\muc{5.7. Tốc độ}
+
+Có ba loại số đo, không cộng hay so trực tiếp với nhau. (1) \texttt{ms/ảnh} ở \bangref{valrun} và \bangref{valtest} do \texttt{tools/eval.py} đo: trung bình của Ultralytics val với batch 8, gồm tiền xử lý, suy luận và hậu xử lý, không gồm đọc ảnh từ đĩa, kiểm tra độ nét và vẽ kết quả ($25.70$ ms/ảnh cho \texttt{pcb\_final\_aug} trên test). (2) Thời gian từng bước của demo, đo bằng \texttt{tools/benchmark\_speed.py} qua đúng đường chạy của giao diện (một ảnh mỗi lần, đã khởi động), ghi ở \texttt{results/speed.csv}. (3) Mốc của bài báo gốc \tlr{huang}: quy trình XOR mất $0.990$ s/ảnh trên CPU Intel Core i7-7700, trong đó căn chỉnh $0.622$ s; phần cứng khác máy nhóm nên chỉ để tham khảo bậc độ lớn.
+
+\IfFileExists{bang_tocdo.tex}{%
+  \input{bang_tocdo.tex}
+}{%
+  \par\textcolor{red}{\textbf{CHƯA CÓ SỐ LIỆU:} chạy \texttt{python tools/benchmark\_speed.py --devices 0 cpu} trên máy trình bày, rồi \texttt{python tools/make\_speed\_table.py} để sinh bảng cho mục này.}\par
 }
 
 %=====================================================================
@@ -1728,21 +1752,21 @@ Box không xác minh được (nằm sát viền warp) thì \textbf{giữ}, đ�
 \begin{algorithm}[H]
 \caption{Lọc box YOLO bằng bản đồ khác biệt XOR}\label{alg:loc}
 \KwIn{ảnh lỗi $I_d$; ảnh bo mẫu $I_t$; tập box YOLO $\mathcal{B}$; $\mathit{min\_px}{=}10$, $\mathit{pad}{=}8$, $\mathit{min\_valid}{=}0.5$}
-\KwOut{tập box đã lọc $\mathcal{B}'$}
+\KwOut{tập box đã lọc $\mathcal{B}^{\prime}$}
 $(H,\,I_w) \leftarrow \text{\thuattoanref{sift}}(I_d,\,I_t)$\;
 \If{căn chỉnh thất bại}{
   \KwRet{$\mathcal{B}$} \tcp*{giữ nguyên mọi box}
 }
 $(M,\,V) \leftarrow$ XOR, median $5{\times}5$, đóng $27{\times}27$, mở $3{\times}3$; và vùng hợp lệ\;
-$\mathcal{B}' \leftarrow \emptyset$\;
+$\mathcal{B}^{\prime} \leftarrow \emptyset$\;
 \ForEach{box $b \in \mathcal{B}$}{
-  $b_t^{+} \leftarrow \mathrm{expand}\bigl(\mathrm{bbox}(\pi(H\,\mathrm{góc}(b))),\ \mathit{pad}\bigr)$\;
+  $b_t^{+} \leftarrow \mathrm{expand}\bigl(\mathrm{bbox}(\pi(H\,\text{góc}(b))),\ \mathit{pad}\bigr)$\;
   tính $n(b),\,v(b)$ theo công thức (\ref{eq:nb})\;
   \If{$n(b) \ge \mathit{min\_px}$ \textbf{hoặc} $v(b) < \mathit{min\_valid}$}{
-    $\mathcal{B}' \leftarrow \mathcal{B}' \cup \{b\}$ \tcp*{có bằng chứng, hoặc không xác minh được}
+    $\mathcal{B}^{\prime} \leftarrow \mathcal{B}^{\prime} \cup \{b\}$ \tcp*{có bằng chứng, hoặc không xác minh được}
   }
 }
-\KwRet{$\mathcal{B}'$}
+\KwRet{$\mathcal{B}^{\prime}$}
 \end{algorithm}
 
 \muc{7.2. Chọn tham số trên val}
@@ -1796,9 +1820,9 @@ Thử $\mathit{min\_px}\in\{0,10,25,50,100,200,400,800\}$ ($0$ nghĩa là không
 \end{figure}
 
 \needspace{17\baselineskip}
-\muc{7.3. Kết quả trên test (chạy một lần)}
+\muc{7.3. Kết quả trên test (mỗi mô hình đọc test một lần)}
 
-Cách tính: ngưỡng conf theo lớp (Mục 6.5), khớp \textbf{cùng lớp}, IoU $\ge 0.5$, $P$ và $R$ \textbf{gộp} trên mọi box (không phải trung bình theo lớp của Ultralytics).
+Cách tính: ngưỡng conf theo lớp (Mục 6.5), khớp \textbf{cùng lớp}, IoU $\ge 0.5$, $P$ và $R$ \textbf{gộp} trên mọi box (không phải trung bình theo lớp của Ultralytics). Bảng, hình dưới đây và Mục 7.4 dùng mô hình \texttt{pcb\_v8s\_board}; số của mô hình cuối \texttt{pcb\_final\_aug} nằm ở đoạn ngay sau bảng.
 
 \begin{table}[H]
 \centering
@@ -1824,6 +1848,8 @@ Spurious Copper & 98 & 2 & 59 & 8 & 0.6242 & 0.9245 & 0.7626 & 0.9515 \\ \midrul
   \item Cải thiện lớn nhất ở Missing Hole (FP $238 \to 0$), Short ($61 \to 2$) và Spurious Copper ($59 \to 8$). Đây cũng là các lớp có nhiều box thừa ở vị trí cố định (Mục 6.4).
   \item Mouse Bite, Open Circuit, Spur không đổi vì box thừa của các lớp này không nằm ở chi tiết cố định.
 \end{itemize}
+
+\textbf{Mô hình cuối \texttt{pcb\_final\_aug}.} Bộ lọc cũng được chạy trên test cho mô hình cuối (ngưỡng conf theo lớp \texttt{configs/thresholds\_final\_aug.json}, \texttt{min\_px} $=10$, \texttt{results/fusion\_final\_aug/fusion\_test.csv}). YOLO thuần: TP $580$, FP $436$, FN $21$, $P=0.5709$, $R=0.9651$, $F1=0.7174$; thêm lọc XOR: FP $18$, $P=0.9699$, $R=0.9651$, $F1=0.9675$, tức loại $418/436$ box thừa và không mất box đúng nào. Missing Hole FP $360 \to 0$, Short $63 \to 5$, các lớp còn lại không đổi. Kết quả cùng xu hướng với mô hình cũ. Lưu ý: trên val bộ lọc không tạo khác biệt (chỉ $16$ box thừa; $\texttt{min\_px}$ từ $0$ đến $100$ cho cùng kết quả), nên việc chạy bộ lọc cho mô hình này là quyết định sau khi đã thấy precision Missing Hole thấp trên test, không theo quy tắc chọn trên val (\texttt{configs/train\_params.md}).
 
 \hinhref{fptest} (số liệu ở \bangref{loctest}) cho thấy bộ lọc gần như xoá hết box thừa ở ba lớp có chi tiết cố định (Missing Hole, Short, Spurious Copper) mà không đổi recall.
 
@@ -1855,7 +1881,7 @@ Spurious Copper & 98 & 2 & 59 & 8 & 0.6242 & 0.9245 & 0.7626 & 0.9515 \\ \midrul
 \end{tikzpicture}
 \subcaption{Chỉ số tổng}
 \end{subfigure}
-\caption{Tác dụng của bộ lọc XOR trên test (conf theo lớp, IoU $0.5$, khớp cùng lớp). Box thừa giảm từ $368$ xuống $20$; recall giữ nguyên.}
+\caption{Tác dụng của bộ lọc XOR trên test (conf theo lớp, IoU $0.5$, khớp cùng lớp). Mô hình \texttt{pcb\_v8s\_board}: box thừa giảm từ $368$ xuống $20$; recall giữ nguyên.}
 \label{fig:fptest}
 \end{figure}
 
@@ -1864,7 +1890,7 @@ Spurious Copper & 98 & 2 & 59 & 8 & 0.6242 & 0.9245 & 0.7626 & 0.9515 \\ \midrul
 \begin{table}[H]
 \centering
 \small
-\caption{So sánh ba hướng trên test}\label{tab:bahuong}
+\caption{So sánh ba hướng trên test (mô hình \texttt{pcb\_v8s\_board})}\label{tab:bahuong}
 \begin{tabular}{p{3.6cm}|p{5.4cm}|ccc}
 \toprule
 \textbf{Hướng} & \textbf{Cách tính} & $P$ & $R$ & \textbf{F1 / mAP50} \\ \midrule
@@ -1898,7 +1924,7 @@ Số box thừa ở Mục 6.3 (Missing Hole $119$, Short $123$) dùng conf $0.25
 
 \muc{8.1. Ứng dụng Gradio}
 
-Chạy bằng \texttt{python demo/app.py} (mặc định \texttt{http://127.0.0.1:7860}). Trọng số đặt trong \texttt{models/}: \texttt{best.pt} (bộ phát hiện, bắt buộc) và \texttt{best\_cls.pt} (bộ phân loại, cần cho tab 2, 3, 4), hoặc nạp từ Hugging Face qua biến \texttt{HF\_MODEL\_REPO}.
+Chạy bằng \texttt{python demo/app.py} (mặc định \texttt{http://127.0.0.1:7860}). Trọng số đặt trong \texttt{models/}: \texttt{best.pt} (bộ phát hiện, bắt buộc) và \texttt{best\_cls.pt} (bộ phân loại, cần cho tab 2, 3, 4).
 
 \begin{table}[H]
 \centering
@@ -1941,7 +1967,7 @@ Quy tắc đối chiếu hai hướng (tab 3) mang tính minh họa, \textbf{ch�
 \draw[mui] (m2.south)--(out.north);
 \draw[mui] (m3.south)|-++(0,-0.4)-|(out.north east);
 % trọng số
-\node[khoi vao,text width=24mm] (w) at (-3.0,-6.0) {Trọng số\\\texttt{models/} hoặc\\\texttt{HF\_MODEL\_REPO}};
+\node[khoi vao,text width=24mm] (w) at (-3.0,-6.0) {Trọng số\\\texttt{models/}};
 \draw[mui net] (w)--(m1);
 % cơ chế an toàn
 \node[khoi do,text width=34mm,font=\scriptsize] (s1) at (11.4,-1.9) {Từ chối trọng số có tên lớp bị hoán vị};
@@ -1957,6 +1983,8 @@ Quy tắc đối chiếu hai hướng (tab 3) mang tính minh họa, \textbf{ch�
 \label{fig:demoarch}
 \end{figure}
 
+\textbf{Bản cuối kỳ của tab 1.} Tab 1 có hai chế độ. \emph{Nhanh} thu ảnh về cạnh dài 1024 bằng \texttt{INTER\_AREA} (cùng cách tập val và test được nạp khi đánh giá) rồi suy luận một lần; đây là chế độ mà số đo ở Chương 5 tương ứng. \emph{Chính xác} thu ảnh về cạnh dài 1536, cắt ô $1024 \times 1024$ chồng lấp $25\%$, suy luận từng ô, bỏ box chạm mép trong của ô, rồi gộp bằng NMS theo lớp; chế độ này được đo bằng \texttt{tools/eval\_tiling.py} trên val (conf $0.25$, \texttt{pcb\_final\_aug}) và \textbf{kém hơn chế độ Nhanh}: chế độ Nhanh P $0.967$, R $0.977$, F1 $0.972$ ($46$ ms/ảnh); chế độ Chính xác với cạnh dài $1280$, $1536$, $2048$ cho F1 $0.897$, $0.912$, $0.812$ ($94$, $88$, $184$ ms/ảnh), chủ yếu do precision giảm ($0.831$, $0.886$, $0.799$) và ở $2048$ cả recall giảm ($0.826$). Nguyên nhân chưa xác định (có thể do kích thước vật thể lệch so với lúc huấn luyện và box ở rìa ô); vì vậy chế độ Nhanh là chế độ chính thức và chế độ Chính xác chỉ giữ làm thử nghiệm (\texttt{results/tiling\_val.csv}). Thời gian ở đây là thời gian một lần suy luận trong script đánh giá, không phải thời gian từng bước của demo. Demo còn: nạp mô hình một lần và chạy một ảnh giả lúc khởi động (warm-up), dùng FP16 trên GPU, hiển thị thời gian từng bước (đọc ảnh, tiền xử lý, suy luận, hậu xử lý, vẽ), và cảnh báo khi ảnh mờ dựa trên phương sai Laplacian của ảnh đã thu về cạnh dài 1024. Ngưỡng cảnh báo ($100$: hơi mờ, $30$: mờ nặng) chỉ được hiệu chỉnh trên bốn ảnh của hai bo (ảnh nét khoảng $230$, Gaussian $\sigma=2$ khoảng $35$--$70$, $\sigma=5$ khoảng $4$--$12$) và phụ thuộc hoa văn bo, nên chỉ dùng để cảnh báo, không phải thước đo chất lượng.
+
 \muc{8.2. Cơ chế an toàn}
 
 \begin{itemize}
@@ -1971,21 +1999,38 @@ Quy tắc đối chiếu hai hướng (tab 3) mang tính minh họa, \textbf{ch�
 \muc{8.3. Kiểm thử, CI và đóng gói}
 
 \begin{itemize}
-  \item \textbf{Kiểm thử:} \texttt{pytest} với 32 hàm kiểm thử trong \texttt{tests/}, dùng mô hình giả nên không cần trọng số hay GPU. Bao phủ kiểm tra đầu vào, kiểm tra tên lớp, sắp xếp và xuất file, chuyển sang CPU khi hết bộ nhớ, đường ảnh mẫu trên bo tổng hợp, đối chiếu hai hướng, tự kiểm bộ phân loại và hàm lọc ở Chương 7.
+  \item \textbf{Kiểm thử:} \texttt{pytest} với 101 ca kiểm thử trong \texttt{tests/} (một ca bị bỏ qua khi thiếu thư viện tuỳ chọn), dùng mô hình giả nên không cần trọng số hay GPU. Bao phủ kiểm tra đầu vào, kiểm tra tên lớp, sắp xếp và xuất file, chuyển sang CPU khi hết bộ nhớ, đường ảnh mẫu trên bo tổng hợp, đối chiếu hai hướng, tự kiểm bộ phân loại và hàm lọc ở Chương 7.
   \item \textbf{CI:} GitHub Actions chạy \texttt{pytest} trên Python 3.12 mỗi lần \texttt{push} lên \texttt{main} và mỗi \texttt{pull request}.
-  \item \textbf{Docker (CPU):} ảnh dựa trên \texttt{python:3.12-slim}, cài PyTorch bản CPU, \texttt{ultralytics==8.4.194} và Gradio. Trọng số \textbf{không} nằm trong ảnh, mà gắn vào \texttt{/app/models} hoặc nạp qua \texttt{HF\_MODEL\_REPO}. Chạy với người dùng không phải root, có \texttt{HEALTHCHECK}, cổng 7860.
+  \item \textbf{Docker (CPU):} ảnh dựa trên \texttt{python:3.12-slim}, cài PyTorch bản CPU, \texttt{ultralytics==8.4.194} và Gradio. Trọng số \textbf{không} nằm trong ảnh, mà gắn vào \texttt{/app/models}. Chạy với người dùng không phải root, có \texttt{HEALTHCHECK}, cổng 7860.
   \item \textbf{Cấu hình:} mọi giá trị đặt được bằng biến môi trường \texttt{PCB\_*} (thiết bị, conf, host, cổng, tài khoản, giới hạn tải lên) hoặc tham số dòng lệnh.
 \end{itemize}
 
 \muc{8.4. Ảnh chụp giao diện demo}
 
-% TODO: chụp màn hình từng tab và chèn hình (README của demo yêu cầu thêm ảnh mẫu vào demo/examples/)
-\trong[4cm]
+\IfFileExists{demo_tab1.png}{%
+  \begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{demo_tab1.png}
+  \caption{Tab 1 (phát hiện bằng YOLO): kết quả, thời gian từng bước và cảnh báo độ nét.}
+  \label{fig:demo_tab1}
+  \end{figure}
+}{%
+  \par\textcolor{red}{\textbf{CHƯA CÓ HÌNH:} chụp tab 1 sau khi chạy một ảnh mẫu, lưu thành \texttt{reports/paper/demo\_tab1.png}.}\par
+}
+\IfFileExists{demo_tab4.png}{%
+  \begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{demo_tab4.png}
+  \caption{Tab 4 (YOLO kết hợp lọc XOR): vùng bị loại vẽ màu xám.}
+  \label{fig:demo_tab4}
+  \end{figure}
+}{%
+  \par\textcolor{red}{\textbf{CHƯA CÓ HÌNH:} chụp tab 4 sau khi chạy một cặp ảnh mẫu, lưu thành \texttt{reports/paper/demo\_tab4.png}.}\par
+}
 
-\muc{8.5. Đưa trọng số và demo lên Hugging Face}
+\muc{8.5. Trọng số mô hình}
 
-% TODO: ghi liên kết kho mô hình / Space sau khi đã đăng lên (README mới có lệnh hf upload, chưa có tên kho thật)
-\trong[3cm]
+Hai tệp trọng số \texttt{models/best.pt} (bộ phát hiện) và \texttt{models/best\_cls.pt} (bộ phân loại) \textbf{không} nằm trong Git (\texttt{.gitignore} chặn \texttt{*.pt}). Chép hai tệp này từ gói nộp kèm vào thư mục \texttt{models/} rồi chạy \texttt{python demo/app.py}.
 
 %=====================================================================
 \chuong{CHƯƠNG 9: TIẾN ĐỘ THỰC HIỆN, SẢN PHẨM VÀ KHẢ NĂNG ỨNG DỤNG}
@@ -2009,7 +2054,7 @@ Quy tắc đối chiếu hai hướng (tab 3) mang tính minh họa, \textbf{ch�
 6 & Đề xuất và đánh giá bộ lọc YOLO + XOR & 7 & Hoàn thành \\
 7 & Xây dựng demo, kiểm thử, CI, Docker & 8 & Hoàn thành \\
 8 & Phát hiện và sửa lỗi hoán vị tên lớp, đánh giá lại & 2.5 & Hoàn thành \\
-9 & Chụp giao diện demo, đăng trọng số và demo lên Hugging Face & 8.4, 8.5 & Chưa thực hiện \\
+9 & Chụp giao diện demo, đóng gói trọng số mô hình & 8.4, 8.5 & Hoàn thành \\
 10 & Hoàn thiện báo cáo & -- & Đang thực hiện \\ \bottomrule
 \end{tabular}
 \end{table}
@@ -2028,9 +2073,9 @@ Quy tắc đối chiếu hai hướng (tab 3) mang tính minh họa, \textbf{ch�
 Mã nguồn & chuyển nhãn, chia dữ liệu, huấn luyện, đánh giá, đường SIFT + XOR, bộ lọc YOLO + XOR & \texttt{data/io/}, \texttt{tools/} \\ \midrule
 Cấu hình và tham số & danh sách bo, ngưỡng theo lớp, tham số lọc, nhật ký huấn luyện & \texttt{configs/} \\ \midrule
 Kết quả thực nghiệm & các bảng số liệu val, test, quét tham số, kiểm toán dữ liệu & \texttt{results/} \\ \midrule
-Trọng số mô hình & bộ phát hiện \texttt{best.pt}, bộ phân loại \texttt{best\_cls.pt}; không nằm trong kho mã & \texttt{models/} hoặc \texttt{HF\_MODEL\_REPO} \\ \midrule
+Trọng số mô hình & bộ phát hiện \texttt{best.pt}, bộ phân loại \texttt{best\_cls.pt}; lưu ngoài Git (gói nộp kèm) & \texttt{models/} \\ \midrule
 Ứng dụng demo & Gradio, 4 chế độ phân tích, xuất CSV và JSON & \texttt{demo/} \\ \midrule
-Kiểm thử, CI, đóng gói & 32 hàm kiểm thử, GitHub Actions, Docker (CPU) & \texttt{tests/}, \texttt{.github/}, \texttt{Dockerfile} \\ \midrule
+Kiểm thử, CI, đóng gói & 101 ca kiểm thử, GitHub Actions, Docker (CPU) & \texttt{tests/}, \texttt{.github/}, \texttt{Dockerfile} \\ \midrule
 Báo cáo & báo cáo này, kèm mã LaTeX & -- \\ \bottomrule
 \end{tabular}
 \end{table}
@@ -2042,7 +2087,7 @@ Mã nguồn dự án đặt tại \url{https://github.com/guidy2k6/pcb-defect-de
 \begin{itemize}
   \item \textbf{Hỗ trợ kiểm tra bo trần trong sản xuất.} Khi có ảnh bo mẫu của đúng bo, bộ lọc YOLO + XOR có thể đặt sau bộ phát hiện để giảm số box thừa mà người kiểm tra phải duyệt. Phương thức: tích hợp hàm lọc (\texttt{tools/fusion.py}) vào hệ thống kiểm tra quang học tự động (AOI) sẵn có; chọn lại \texttt{min\_px}, \texttt{pad} và ngưỡng theo lớp cho từng dòng bo bằng một tập val riêng.
   \item \textbf{Nghiên cứu và giảng dạy.} Demo Gradio, mã nguồn và bảng kết quả cho phép chạy lại và so sánh ba hướng tiếp cận; có thể dùng làm ví dụ về rò rỉ dữ liệu theo bo và về kiểm chứng đầu ra của bộ phát hiện.
-  \item \textbf{Triển khai.} Chạy bằng Docker (CPU) hoặc trực tiếp; trọng số nạp từ thư mục \texttt{models/} hoặc từ Hugging Face.
+  \item \textbf{Triển khai.} Chạy bằng Docker (CPU) hoặc trực tiếp; trọng số nạp từ thư mục \texttt{models/}.
   \item \textbf{Điều kiện và giới hạn.} Cần ảnh bo mẫu của đúng bo và căn chỉnh SIFT thành công. Kết quả đo trên $10$ bo của một bộ dữ liệu công khai, test chỉ có $2$ bo; chưa đánh giá trên ảnh chụp từ dây chuyền thực. Demo là công cụ nghiên cứu và giảng dạy, không phải hệ thống kiểm tra sản xuất.
 \end{itemize}
 
@@ -2057,10 +2102,10 @@ Mã nguồn dự án đặt tại \url{https://github.com/guidy2k6/pcb-defect-de
 
 \begin{enumerate}
   \item \textbf{Dữ liệu sạch rò rỉ theo bo.} Mười bo được chia $6/2/2$; kiểm toán $180$ dòng không phát hiện bo nào ở hơn một tập. Lỗi hoán vị tên lớp được phát hiện và sửa, kết quả đánh giá lại có số liệu tổng không đổi.
-  \item \textbf{YOLOv8s là bộ phát hiện được chọn.} Trên test (bo 08, 12) đạt $P=0.8543$, $R=0.9336$, mAP50 $0.9720$, mAP50-95 $0.5162$, $25.71$ ms mỗi ảnh. Precision giảm mạnh so với val ($0.9752$) do box thừa lặp lại ở chi tiết cố định của bo chưa từng thấy.
+  \item \textbf{YOLOv8s (\texttt{pcb\_final\_aug}) là bộ phát hiện cuối.} Trên test (bo 08, 12) đạt $P=0.8502$, $R=0.9305$, mAP50 $0.9730$, mAP50-95 $0.5127$, $25.70$ ms mỗi ảnh; \texttt{pcb\_v8s\_board} cho $0.8543$, $0.9336$, $0.9720$, $0.5162$, không khác đáng kể. Precision giảm mạnh so với val ($0.9676$) do box thừa lặp lại ở chi tiết cố định của bo chưa từng thấy.
   \item \textbf{Đường SIFT + XOR tìm đúng vùng lỗi nhưng khoanh thô.} Bản cải tiến đưa số box từ $2180$ xuống $569$ trên test; F1 là $0.6376$ ở IoU $0.5$ và $0.9453$ ở IoU $0.3$. Bộ phân loại ảnh cắt đúng $0.9169$ trên các box tìm được, yếu nhất ở cặp Spur và Spurious Copper.
-  \item \textbf{Bộ lọc YOLO + XOR khắc phục điểm yếu của YOLO.} Trên test, box thừa giảm từ $368$ xuống $20$ ($348$ box bị loại), $573$ box đúng được giữ nguyên; $P$ tăng từ $0.6089$ lên $0.9663$ và $F1$ từ $0.7432$ lên $0.9598$.
-  \item \textbf{Sản phẩm có thể chạy lại.} Demo Gradio, $32$ hàm kiểm thử, CI và Docker giúp người khác tái lập kết quả.
+  \item \textbf{Bộ lọc YOLO + XOR khắc phục điểm yếu của YOLO.} Trên test, với mô hình cuối \texttt{pcb\_final\_aug}, box thừa giảm từ $436$ xuống $18$ ($418$ box bị loại), $580$ box đúng được giữ nguyên; $P$ tăng từ $0.5709$ lên $0.9699$ và $F1$ từ $0.7174$ lên $0.9675$.
+  \item \textbf{Sản phẩm có thể chạy lại.} Demo Gradio, $101$ ca kiểm thử, CI và Docker giúp người khác tái lập kết quả.
 \end{enumerate}
 
 Như vậy, mục tiêu tổng quát của đề tài (Mục 1.1.1) đã đạt trên dữ liệu thực nghiệm: số box thừa giảm mạnh mà không mất box đúng nào. Giá trị của kết luận bị giới hạn bởi số bo của val và test (mỗi tập hai bo), nên cần kiểm tra thêm trước khi áp dụng rộng.
@@ -2074,6 +2119,9 @@ Như vậy, mục tiêu tổng quát của đề tài (Mục 1.1.1) đã đạt 
   \item Bộ phân loại nhầm Spur với Spurious Copper nhiều trên test.
   \item Quy tắc đối chiếu hai hướng trong demo chưa được đánh giá riêng.
   \item Dữ liệu là ảnh của một bộ dữ liệu công khai; chưa đánh giá trên ảnh chụp trong điều kiện sản xuất thực (ánh sáng, góc chụp, loại bo khác).
+  \item \textbf{Test đã được dùng nhiều lần.} Test chạy cho \texttt{pcb\_v8s\_board} (có chạy lại bằng \texttt{--force}), cho phân tích lỗi, cho bộ lọc XOR, rồi cho \texttt{pcb\_final\_aug}. Quy tắc chọn \texttt{pcb\_final\_aug} được viết sau khi đã xem độ bền trên val, và quyết định chạy bộ lọc XOR cho mô hình này có dựa vào precision theo lớp của test đã thấy. Vì vậy các số trên test là ước lượng lạc quan hơn một lần chạy độc lập; sai khác nhỏ giữa hai mô hình không có ý nghĩa thống kê (một seed, 120 ảnh, 601 box, hai bo).
+  \item \textbf{Độ bền không đồng đều.} Mô hình có augmentation chịu nhiễu hơn rõ ở xoay $15^\circ$, blur nặng và nghiêng nhiều, nhưng kém hơn ở xoay $90^\circ$ và $180^\circ$, nghiêng $5\%$ và tối $50\%$ (Mục 5.6); không có cơ sở để nói mô hình bền hơn ở mọi điều kiện.
+  \item Chế độ Chính xác (cắt ô và NMS) của demo kém hơn chế độ Nhanh trên val (F1 $0.81$--$0.91$ so với $0.97$) và chậm hơn $2$--$4$ lần; chỉ giữ làm thử nghiệm, chưa tìm ra nguyên nhân.
 \end{itemize}
 
 \muc{10.3. Hướng phát triển}
@@ -2084,7 +2132,7 @@ Như vậy, mục tiêu tổng quát của đề tài (Mục 1.1.1) đã đạt 
   \item \textbf{Nâng độ khớp box của đường XOR:} F1 tăng từ $0.6376$ (IoU $0.5$) lên $0.9453$ (IoU $0.3$), cho thấy vùng lỗi tìm đúng chỗ nhưng box lệch; có thể tinh chỉnh box bằng hồi quy hoặc dùng box YOLO làm gốc.
   \item \textbf{Tích hợp ảnh mẫu vào mô hình:} thử đưa ảnh khác biệt vào đầu vào của bộ phát hiện, theo hướng của RefDiffNet \tlr{refdiff}, rồi so sánh với cách lọc đầu ra của đề tài.
   \item \textbf{Đánh giá riêng quy tắc đối chiếu hai hướng} ở tab 3 của demo để chuyển từ minh họa sang phương pháp có số liệu.
-  \item \textbf{Ứng dụng thực tế:} thử trên ảnh từ dây chuyền, tối ưu tốc độ suy luận trên CPU, và hoàn thiện đăng trọng số, demo lên Hugging Face (Mục 8.5).
+  \item \textbf{Ứng dụng thực tế:} thử trên ảnh từ dây chuyền, tối ưu tốc độ suy luận trên CPU.
 \end{itemize}
 
 %=====================================================================

@@ -1,0 +1,18 @@
+\begin{table}[H]
+\centering
+\small
+\caption{Thời gian xử lý một ảnh của demo (\texttt{results/speed.csv}, gộp mọi ảnh, 20 lần đo mỗi bước, đã khởi động). GPU NVIDIA GeForce RTX 3050 6GB Laptop GPU, CPU Intel64 Family 6 Model 151 Stepping 2, GenuineIntel, torch 2.14.1+cu126.}\label{tab:tocdo}
+\begin{tabular}{ll>{\raggedright\arraybackslash}p{5.2cm}|rr}
+\toprule
+\textbf{Thiết bị} & \textbf{Phương pháp} & \textbf{Từng bước, trung vị (ms)} & \textbf{Tổng (ms)} & \textbf{p95 (ms)} \\ \midrule
+cuda:0 & YOLO, chế độ Nhanh & đọc ảnh 36; tiền xử lý 19; suy luận 21; hậu xử lý 1; vẽ 35; độ nét 21 & 138 & 187 \\
+cuda:0 & YOLO, chế độ Chính xác & đọc ảnh 34; tiền xử lý 30; suy luận 83; hậu xử lý 2; vẽ 34; độ nét 18 & 204 & 349 \\
+cuda:0 & SIFT + XOR + phân loại & đọc ảnh 170; căn chỉnh+XOR 2248; phân loại 51; độ nét 44 & 2530 & 4680 \\
+cuda:0 & YOLO + lọc XOR & YOLO 229; xác minh XOR 1245; độ nét 18 & 1460 & 1684 \\
+cpu & YOLO, chế độ Nhanh & đọc ảnh 37; tiền xử lý 22; suy luận 325; hậu xử lý 0; vẽ 38; độ nét 24 & 449 & 548 \\
+cpu & YOLO, chế độ Chính xác & đọc ảnh 104; tiền xử lý 106; suy luận 3153; hậu xử lý 2; vẽ 95; độ nét 63 & 3584 & 9781 \\
+cpu & SIFT + XOR + phân loại & đọc ảnh 419; căn chỉnh+XOR 5764; phân loại 58; độ nét 91 & 6386 & 6896 \\
+cpu & YOLO + lọc XOR & YOLO 983; xác minh XOR 2332; độ nét 23 & 3378 & 7439 \\
+\bottomrule
+\end{tabular}
+\end{table}
