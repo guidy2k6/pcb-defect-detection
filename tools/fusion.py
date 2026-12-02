@@ -50,6 +50,36 @@ def keep_flags(n_px, v_frac, min_px, min_valid=0.5):
     return (np.asarray(n_px) >= min_px) | (np.asarray(v_frac) < min_valid)
 
 
+def density_evidence(boxes_al, mask, valid, pad=8, ring=40):
+    """Mat do thay doi (diem khac / diem hop le) TRONG box (mo rong `pad`) va trong VONG QUANH box (them `ring` px).
+    Tra ve (d_in, d_ring). Dung de phan biet box noi len so voi nen XOR nhieu (anh mo, nghieng, khac sang) voi box chi
+    nam giua mot ban do XOR bi nhieu deu."""
+    H, W = mask.shape[:2]
+    d_in, d_ring = [], []
+    for x1, y1, x2, y2 in np.asarray(boxes_al, np.float32).reshape(-1, 4):
+        def rect(extra):
+            return (int(max(np.floor(x1) - extra, 0)), int(max(np.floor(y1) - extra, 0)),
+                    int(min(np.ceil(x2) + extra, W)), int(min(np.ceil(y2) + extra, H)))
+        a, b, c, d = rect(pad)
+        A, B, C, D = rect(pad + ring)
+        if c <= a or d <= b:
+            d_in.append(0.0); d_ring.append(0.0)
+            continue
+        m_in, v_in = np.count_nonzero(mask[b:d, a:c]), np.count_nonzero(valid[b:d, a:c])
+        m_out, v_out = np.count_nonzero(mask[B:D, A:C]), np.count_nonzero(valid[B:D, A:C])
+        d_in.append(m_in / max(v_in, 1))
+        d_ring.append((m_out - m_in) / (v_out - v_in) if v_out > v_in else 0.0)
+    return np.asarray(d_in, float), np.asarray(d_ring, float)
+
+
+def keep_flags_adaptive(n_px, v_frac, d_in, d_ring, min_px, min_valid=0.5, ratio=3.0, floor=1e-3):
+    """Nhu keep_flags, them dieu kien: mat do thay doi trong box phai lon hon `ratio` lan mat do quanh box (it nhat `floor`).
+    Box khong xac minh duoc van duoc giu. TUY CHON, chua duoc chon tham so tren val: xem tools/eval_fusion_adaptive.py."""
+    base = keep_flags(n_px, v_frac, min_px, min_valid)
+    stands_out = np.asarray(d_in) >= ratio * np.maximum(np.asarray(d_ring), floor)
+    return base & (stands_out | (np.asarray(v_frac) < min_valid))
+
+
 def _iou(a, b):
     ix1, iy1 = np.maximum(a[:, None, 0], b[None, :, 0]), np.maximum(a[:, None, 1], b[None, :, 1])
     ix2, iy2 = np.minimum(a[:, None, 2], b[None, :, 2]), np.minimum(a[:, None, 3], b[None, :, 3])

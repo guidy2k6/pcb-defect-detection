@@ -13,7 +13,7 @@
     \normalsize Nguyễn Vân Mạnh & \normalsize MSV 24001685
   \end{tabular}}{Nhóm 39}}
 \newcommand{\course}{Giảng viên hướng dẫn: Hà Mạnh Toàn}
-\newcommand{\when}{11/11/2026}
+\newcommand{\when}{11/2026}
 
 %% ============================================================ FONT
 \usepackage{fontspec}
@@ -36,6 +36,7 @@
 \renewcommand{\familydefault}{\sfdefault}
 \usefonttheme{professionalfonts}
 
+\usepackage{appendixnumberbeamer}
 \usepackage{pifont}
 \usepackage{xspace}
 \usepackage{booktabs,array,tabularx}
@@ -72,7 +73,7 @@
 \setbeamercolor{title}{bg=coral,fg=white}
 \setbeamertemplate{navigation symbols}{}
 \setbeamertemplate{itemize items}[circle]
-\hypersetup{pdftitle={Phát hiện và phân loại lỗi trên bảng mạch in (PCB): Báo cáo giữa kỳ},pdfauthor={Nhóm 39: Đồng Nguyên Khôi, Phan Thanh Lâm, Nguyễn Vân Mạnh}}
+\hypersetup{pdftitle={Phát hiện và phân loại lỗi trên bảng mạch in (PCB): Báo cáo cuối kỳ},pdfauthor={Nhóm 39: Đồng Nguyên Khôi, Phan Thanh Lâm, Nguyễn Vân Mạnh}}
 
 \setbeamersize{text margin left=1.2cm,text margin right=1.2cm}
 \setbeamerfont{frametitle}{size=\large}
@@ -138,7 +139,7 @@
   listing options={style=dk,#1}}
 
 \title[Phát hiện lỗi PCB]{Phát hiện và phân loại lỗi\\trên bảng mạch in (PCB)}
-\subtitle{Báo cáo giữa kỳ, Nhóm 39}
+\subtitle{Báo cáo cuối kỳ, Nhóm 39}
 \author[Nhóm 39]{\presenter}
 \institute[GVHD: Hà Mạnh Toàn]{\course}
 \date[\when]{\when}
@@ -220,32 +221,6 @@
 \note{Mô tả đầu vào, đầu ra và sáu lớp lỗi. Nhấn mạnh hai đặc điểm: lỗi nhỏ và nền lặp lại giữa các ảnh cùng bo. Nhóm sử dụng bộ PKU Market PCB gốc thay vì VOC\_PCB trong bản đăng ký, vì hướng đối chiếu cần ảnh nguyên bo và ảnh mẫu PCB\_USED.}
 
 %% ============================================================ ĐỘ ĐO
-\begin{frame}{Độ đo đánh giá}
-  \begin{columns}[T]
-    \begin{column}{0.54\textwidth}
-      \footnotesize
-      \textbf{Định vị và phát hiện (IoU $\ge$ 0,5)}
-      \[ \mathrm{IoU}(b,g)=\frac{|b\cap g|}{|b\cup g|},\qquad F_1=\frac{2PR}{P+R} \]
-      \[ P=\frac{TP}{TP+FP},\qquad R=\frac{TP}{TP+FN} \]
-      Hộp dự đoán là $TP$ nếu có IoU $\ge 0{,}5$ với một nhãn cùng lớp chưa được ghép; nhầm lớp được tính là một $FP$ và một $FN$.\\[4pt]
-      \textbf{Chất lượng mô hình phát hiện:} AP theo từng lớp, $\mathrm{mAP}_{50}$ và $\mathrm{mAP}_{50\text{--}95}$ (trung bình AP trên các ngưỡng IoU từ 0,5 đến 0,95).
-    \end{column}
-    \begin{column}{0.42\textwidth}
-      \footnotesize
-      \textbf{Sai số số lượng lỗi \cite{r1}}
-      \[ P_d=\frac{|d-a|}{a}\times 100\% \]
-      với $d$ là số vùng phát hiện, $a$ là số lỗi thật.\\[4pt]
-      \textbf{Phân loại:} độ chính xác top-1 và ma trận nhầm lẫn.\\[4pt]
-      \textbf{Phân tích lỗi:} mỗi dự đoán được xếp vào một trong bốn loại: \textit{đúng}, \textit{nhầm lớp}, \textit{bỏ sót}, \textit{thừa}.
-    \end{column}
-  \end{columns}
-  \vspace{4pt}
-  \begin{why}[Nhận xét:]
-    \footnotesize $P_d$ chỉ so sánh số lượng, không kiểm tra vị trí; việc báo thừa và bỏ sót có thể bù trừ nhau. Vì vậy $P_d$ được báo cáo cùng $P$, $R$, $F_1$ theo IoU.
-  \end{why}
-\end{frame}
-\note{Các độ đo được tính trên cùng tập test gồm 120 ảnh và 601 nhãn. $P_d$ giúp đối chiếu với công trình gốc; $P$, $R$, $F_1$ theo IoU kiểm tra thêm vị trí.}
-
 %% ============================================================ 2. DỮ LIỆU
 \section{Dữ liệu}
 \begin{frame}{Bộ dữ liệu và phân chia theo \hl{ID bo}}
@@ -295,38 +270,6 @@
 \note{Danh sách bo từng tập cố định trong \texttt{configs/board\_split.json}. Tổng 453 + 120 + 120 = 693 ảnh; 1749 + 603 + 601 = 2953 hộp.}
 
 %% ============================================================ TIỀN XỬ LÝ
-\begin{frame}{Tiền xử lý: chuyển nhãn \hl{VOC} sang \hl{YOLO} và cắt vùng lỗi}
-  \centering
-  \begin{tikzpicture}[
-      bx/.style={rounded corners=4pt,fill=coral!6,draw=coral!40,thick,text width=2.75cm,minimum height=1.65cm,align=center,inner sep=4pt,font=\footnotesize},
-      ar/.style={-{Stealth},thick,coral}]
-    \node[bx] (a) at (0,0) {\textbf{Bộ PCB gốc}\\[2pt]\scriptsize \mycode{images/}, \mycode{Annotations/} (VOC), \mycode{PCB\_USED/}};
-    \node[bx] (b) at (3.5,0) {\mycode{divide\_data.py}\\[2pt]\scriptsize kiểm tra XML, chia theo bo, đổi định dạng nhãn};
-    \node[bx] (c) at (7.0,0) {\textbf{Dữ liệu YOLO theo bo}\\[2pt]\scriptsize \mycode{board\_split.json}, \mycode{data\_board.yaml}, \mycode{data\_audit.csv}};
-    \node[bx] (d) at (10.5,0) {\mycode{collect\_crops.py}\\[2pt]\scriptsize ảnh cắt 128$\times$128 cho bộ phân loại};
-    \draw[ar] (a) -- (b); \draw[ar] (b) -- (c); \draw[ar] (c) -- (d);
-  \end{tikzpicture}
-  \vspace{-3pt}\par
-
-  \raggedright
-  \begin{columns}[T,onlytextwidth]
-    \begin{column}{0.52\textwidth}
-      \begin{key}[Chuyển đổi nhãn:]
-        \footnotesize Với ảnh kích thước $W\times H$ và hộp $(x_{\min},y_{\min},x_{\max},y_{\max})$ đã giới hạn trong khung ảnh:
-        \[ x_c=\frac{x_{\min}+x_{\max}}{2W},\quad y_c=\frac{y_{\min}+y_{\max}}{2H} \]
-        \[ w=\frac{x_{\max}-x_{\min}}{W},\quad h=\frac{y_{\max}-y_{\min}}{H} \]
-        \scriptsize Chỉ số lớp theo thứ tự chữ cái: 0 Missing Hole, 1 Mouse Bite, 2 Open Circuit, 3 Short, 4 Spur, 5 Spurious Copper.
-      \end{key}
-    \end{column}
-    \begin{column}{0.44\textwidth}
-      \begin{why}[Ảnh cắt cho bộ phân loại:]
-        \footnotesize Vùng vuông quanh hộp nhãn với lề 50\%, đưa về 128$\times$128, giữ nguyên cách chia theo bo: 1749 (train), 603 (val), 601 (test) ảnh cắt.
-      \end{why}
-    \end{column}
-  \end{columns}
-\end{frame}
-\note{ID bo được tách từ phần tên ảnh trước dấu gạch dưới (ví dụ \texttt{08\_short\_01.jpg} thuộc bo 08).}
-
 %% ============================================================ 3. PHƯƠNG PHÁP
 \section{Phương pháp}
 \begin{frame}{Tổng quan: hai hướng tiếp cận và \hl{phương pháp kết hợp}}
@@ -436,34 +379,6 @@
 \note{Cấu hình ghi trong \texttt{configs/train\_params.md}. Mô hình chính dừng ở epoch 60, best epoch 30. Ngưỡng theo lớp: \texttt{configs/thresholds.json}.}
 
 %% ============================================================ PHÂN LOẠI
-\begin{frame}{Bộ phân loại vùng lỗi}
-  \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-      \footnotesize
-      \renewcommand{\arraystretch}{1.25}\setlength{\tabcolsep}{4pt}
-      \begin{tabular}{@{}L{3.0cm}L{3.2cm}@{}}
-        \toprule
-        Mô hình & YOLOv8n-cls \\
-        Đầu vào & ảnh cắt 128$\times$128, lề 50\% \\
-        Số ảnh cắt & 1749 / 603 / 601 \\
-        Batch / epoch tối đa & 64 / 50 \\
-        Dừng sớm (patience) & 15 (epoch 31, best 16) \\
-        \bottomrule
-      \end{tabular}
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      \begin{why}[Vai trò:]
-        \footnotesize Gán nhãn lớp cho các hộp do hướng đối chiếu ảnh mẫu tạo ra.
-      \end{why}
-      \vspace{4pt}
-      \begin{key}[Hai chế độ đánh giá:]
-        \footnotesize (i) trên ảnh cắt theo nhãn thật, cho cận trên của độ chính xác; (ii) trên hộp do bước XOR định vị đúng, phản ánh điều kiện sử dụng thực tế.
-      \end{key}
-    \end{column}
-  \end{columns}
-\end{frame}
-\note{File: \texttt{tools/train\_cls.py}, \texttt{configs/train\_params.md}.}
-
 \begin{frame}{Phương pháp kết hợp: \hl{YOLO + lọc bằng mặt nạ XOR}}
   \centering
   \begin{tikzpicture}[
@@ -495,7 +410,7 @@
 
 %% ============================================================ 4. KẾT QUẢ
 \section{Kết quả}
-\begin{frame}{Kết quả 1: so sánh các cấu hình \hl{YOLO} (validation)}
+\begin{frame}{Kết quả: so sánh các cấu hình \hl{YOLO} (validation)}
   \centering
   \scriptsize
   \renewcommand{\arraystretch}{1.3}\setlength{\tabcolsep}{4pt}
@@ -517,7 +432,7 @@
 
   \raggedright
   \begin{key}[Mô hình được chọn: YOLOv8s, chia theo bo, kích thước ảnh 1024.]
-    \footnotesize $\mathrm{mAP}_{50\text{--}95}$ đạt 0,551 so với 0,519 của YOLOv8n; số hộp bỏ sót 11 so với 26; nhầm lớp 3 so với 11. Thời gian suy luận tăng từ 13,3 lên 24,2 ms/ảnh. Giảm kích thước ảnh xuống 640 làm recall giảm từ 0,958 xuống 0,895, phù hợp với đặc điểm lỗi kích thước nhỏ.
+    \footnotesize $\mathrm{mAP}_{50\text{--}95}$ đạt 0,551 so với 0,519 của YOLOv8n; số hộp bỏ sót 11 so với 26; nhầm lớp 3 so với 11. Thời gian suy luận tăng từ 13,3 lên 24,2 ms/ảnh. Mô hình cuối \texttt{pcb\_final\_aug} có cùng cấu hình nhưng thêm augmentation, chốt trên validation. Giảm kích thước ảnh xuống 640 làm recall giảm từ 0,958 xuống 0,895, phù hợp với đặc điểm lỗi kích thước nhỏ.
   \end{key}
   \vspace{2pt}
   \begin{trap}[Lưu ý:]
@@ -526,28 +441,30 @@
 \end{frame}
 \note{Nguồn: \texttt{results/summary.csv}. Cấu hình pcb\_v8s (chia ngẫu nhiên) được chạy ngoài repo.}
 
-\begin{frame}{Kết quả 2: YOLOv8s theo bo trên \hl{validation và test}}
+\begin{frame}{Kết quả: YOLOv8s theo bo trên \hl{validation và test}}
   \begin{columns}[T]
-    \begin{column}{0.52\textwidth}
-      \footnotesize
-      \renewcommand{\arraystretch}{1.35}\setlength{\tabcolsep}{2pt}
+    \begin{column}{0.54\textwidth}
+      \scriptsize
+      \renewcommand{\arraystretch}{1.2}\setlength{\tabcolsep}{1.5pt}
       \begin{tabular}{@{}lrrrr@{}}
         \toprule
-        \hdr{Tập} & \hdr{P} & \hdr{R} & \hdr{mAP50} & \hdr{mAP50-95} \\
+        \hdr{Mô hình, tập} & \hdr{P} & \hdr{R} & \hdr{mAP50} & \hdr{mAP50-95} \\
         \midrule
-        Val (bo 07, 11) & 0,975 & 0,958 & 0,978 & 0,551 \\
-        Test (bo 08, 12) & \cellcolor{danger!15}0,854 & 0,934 & 0,972 & 0,516 \\
+        v8s\_board, val & 0,975 & 0,958 & 0,978 & 0,551 \\
+        v8s\_board, test & \cellcolor{danger!15}0,854 & 0,934 & 0,972 & 0,516 \\
+        final\_aug, val & 0,968 & 0,965 & 0,975 & 0,530 \\
+        final\_aug, test & \cellcolor{danger!15}0,850 & 0,931 & 0,973 & 0,513 \\
         \bottomrule
       \end{tabular}
       \vspace{4pt}\par
-      \mynote{Ngưỡng 0,25, kích thước ảnh 1024; 24,2 ms/ảnh (validation), 25,7 ms/ảnh (test). P, R là trung bình theo lớp (Ultralytics).}
+      \mynote{Val: bo 07, 11; test: bo 08, 12. Ngưỡng 0,25, kích thước ảnh 1024; 24,2 ms/ảnh (validation), 25,7 ms/ảnh (test). P, R là trung bình theo lớp (Ultralytics).}
     \end{column}
     \begin{column}{0.44\textwidth}
       \footnotesize
       \renewcommand{\arraystretch}{1.25}\setlength{\tabcolsep}{4pt}
       \begin{tabular}{@{}lrr@{}}
         \toprule
-        \hdr{Lớp (test)} & \hdr{P} & \hdr{R} \\
+        \hdr{Lớp (test, v8s\_board)} & \hdr{P} & \hdr{R} \\
         \midrule
         Missing Hole & \cellcolor{danger!15}0,627 & 0,980 \\
         Mouse Bite & 0,951 & 0,968 \\
@@ -561,12 +478,12 @@
   \end{columns}
   \vspace{4pt}
   \begin{key}[Nhận xét:]
-    \small Từ validation sang test, $\mathrm{mAP}_{50}$ giảm 0,006 và recall giảm 0,024, trong khi precision giảm 0,121. Suy giảm precision tập trung ở hai lớp \textbf{Missing Hole} (0,627) và \textbf{Short} (0,613); lớp Spur có recall thấp nhất (0,714).
+    \small Từ validation sang test, $\mathrm{mAP}_{50}$ giảm 0,006 và recall giảm 0,024, trong khi precision giảm 0,121. Suy giảm precision tập trung ở hai lớp \textbf{Missing Hole} (0,627) và \textbf{Short} (0,613); lớp Spur có recall thấp nhất (0,714). Mô hình cuối \texttt{final\_aug} cho kết quả test gần như không khác (mAP50 0,973 so với 0,972).
   \end{key}
 \end{frame}
 \note{Nguồn: \texttt{results/summary.csv}, \texttt{results/test\_metrics.csv}, \texttt{results/pcb\_v8s\_board\_test/metrics\_per\_class.csv}.}
 
-\begin{frame}{Kết quả 3: phân tích lỗi, \hl{307 hộp thừa} trên test}
+\begin{frame}{Kết quả: phân tích lỗi, \hl{307 hộp thừa} trên test}
   \begin{columns}[T]
     \begin{column}{0.52\textwidth}
       \footnotesize
@@ -603,7 +520,7 @@
 \end{frame}
 \note{Nguồn: \texttt{results/pcb\_v8s\_board\_*\_errors/}, \texttt{reports/bang\_so\_lieu.md}. Phân tích bằng \texttt{tools/analyze\_errors.py}, ghép hộp dự đoán với nhãn ở IoU 0,5.}
 
-\begin{frame}{Kết quả 4: hộp thừa tập trung tại \hl{vị trí cố định}}
+\begin{frame}{Kết quả: hộp thừa tập trung tại \hl{vị trí cố định}}
   \footnotesize
   \renewcommand{\arraystretch}{1.3}\setlength{\tabcolsep}{4pt}
   \begin{tabular}{@{}L{1.0cm}L{3.2cm}L{2.8cm}rrL{3.0cm}@{}}
@@ -630,7 +547,326 @@
 \end{frame}
 \note{Nguồn: \texttt{reports/bang\_so\_lieu.md}, mục 5.}
 
-\begin{frame}{Kết quả 4 (tiếp): các vị trí đó là \hl{chi tiết của bo}}
+\begin{frame}{Kết quả: \hl{YOLO + lọc XOR} trên test}
+  \centering
+  \footnotesize
+  \renewcommand{\arraystretch}{1.15}\setlength{\tabcolsep}{6pt}
+  \begin{tabular}{@{}lrrrrrr@{}}
+    \toprule
+    \hdr{Test, IoU 0,5} & \hdr{TP} & \hdr{FP} & \hdr{FN} & \hdr{P} & \hdr{R} & \hdr{F1} \\
+    \midrule
+    v8s\_board: thuần & 573 & 368 & 28 & 0,609 & 0,953 & 0,743 \\
+    \rowcolor{teal!12}
+    \textbf{v8s\_board: + lọc XOR} & \textbf{573} & \textbf{20} & \textbf{28} & \textbf{0,966} & \textbf{0,953} & \textbf{0,960} \\
+    final\_aug: thuần & 580 & 436 & 21 & 0,571 & 0,965 & 0,717 \\
+    \rowcolor{teal!12}
+    \textbf{final\_aug: + lọc XOR} & \textbf{580} & \textbf{18} & \textbf{21} & \textbf{0,970} & \textbf{0,965} & \textbf{0,968} \\
+    \bottomrule
+  \end{tabular}
+  \vspace{4pt}\par
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.50\textwidth}
+      \scriptsize
+      \renewcommand{\arraystretch}{1.1}\setlength{\tabcolsep}{3pt}
+      \begin{tabular}{@{}lrrr@{}}
+        \toprule
+        \hdr{Lớp} & \hdr{FP thuần} & \hdr{FP+XOR} & \hdr{P+XOR} \\
+        \midrule
+        Missing Hole & 238 & \cellcolor{teal!15}0 & 1,000 \\
+        Mouse Bite & 8 & 8 & 0,923 \\
+        Open Circuit & 1 & 1 & 0,990 \\
+        Short & 61 & \cellcolor{teal!15}2 & 0,980 \\
+        Spur & 1 & 1 & 0,988 \\
+        Spurious Copper & 59 & \cellcolor{teal!15}8 & 0,925 \\
+        \bottomrule
+      \end{tabular}\par\vspace{2pt}{\tiny Theo lớp, mô hình v8s\_board, test.}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \raggedright
+      \begin{key}[Nhận xét:]
+        \footnotesize Với mô hình cuối, phương pháp loại 418/436 hộp thừa mà không làm mất hộp đúng nào (TP giữ nguyên 580): $P$ tăng 0,571 $\to$ 0,970, $F_1$ tăng 0,717 $\to$ 0,968. Hiệu quả tập trung ở ba lớp có vị trí lặp lại.
+      \end{key}
+    \end{column}
+  \end{columns}
+\end{frame}
+\note{Nguồn: \texttt{results/fusion\_test.csv}. $P$, $R$ ở đây là chỉ số gộp, khớp cùng lớp ở IoU 0,5, nên số FP (436 với mô hình cuối, 368 với mô hình cũ) khác số hộp thừa (307, 245) ở các slide trước do cách ghép khác nhau. Mỗi mô hình đọc test một lần; test đã dùng cho phân tích lỗi. 0 ảnh căn chỉnh thất bại.}
+
+\begin{frame}{So sánh với công trình gốc \cite{r1}: sai số số lượng \hl{$P_d$}}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.3}\setlength{\tabcolsep}{5pt}
+  \begin{tabular}{@{}L{4.4cm}L{3.5cm}rrr@{}}
+    \toprule
+    \hdr{Phương pháp} & \hdr{Tập đánh giá} & \hdr{$d$} & \hdr{$a$} & \hdr{$P_d$} \\
+    \midrule
+    Công trình gốc \cite{r1} (SURF + XOR) & Toàn bộ 693 ảnh & 2955 & 2953 & 0,07\% \\
+    XOR cải tiến (nhóm) & Validation & 598 & 603 & 0,83\% \\
+    XOR cải tiến (nhóm) & Test & 569 & 601 & 5,32\% \\
+    YOLOv8s thuần & Test & 941 & 601 & 56,57\% \\
+    \rowcolor{teal!12}
+    \textbf{YOLOv8s + lọc XOR} & Test & \textbf{593} & \textbf{601} & \textbf{1,33\%} \\
+    \bottomrule
+  \end{tabular}
+  \vspace{6pt}\par
+  \begin{trap}[Lưu ý khi so sánh:]
+    \footnotesize Công trình gốc đánh giá trên toàn bộ 693 ảnh, không có tập giữ lại, và không báo cáo $P$, $R$ theo IoU hay mAP. Nhóm đánh giá trên 2 bo không dùng khi chọn tham số. $P_d$ chỉ so sánh số lượng nên cần đặt cạnh $P$, $R$ theo IoU: $F_1$ của XOR cải tiến là 0,638, của YOLOv8s + lọc XOR là 0,960.
+  \end{trap}
+\end{frame}
+\note{Công thức $P_d$ theo công trình gốc. YOLO thuần có 941 dự đoán nên $P_d$ = 56,57\% do hộp thừa. $P_d$ thấp không bảo đảm đúng vị trí.}
+
+\begin{frame}{Kết quả: độ bền khi \hl{xoay, nghiêng, mờ} (test)}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.52\textwidth}
+      \includegraphics[width=\textwidth]{../../results/robustness_test.png}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \scriptsize
+      \renewcommand{\arraystretch}{1.2}\setlength{\tabcolsep}{3pt}
+      \begin{tabular}{@{}L{2.1cm}rr@{}}
+        \toprule
+        \hdr{mAP50 (test)} & \hdr{v8s\_board} & \hdr{final\_aug} \\
+        \midrule
+        Ảnh gốc & 0,972 & 0,973 \\
+        Xoay 15° & 0,578 & \textbf{0,948} \\
+        Blur $\sigma$=5 & 0,781 & \textbf{0,902} \\
+        Nghiêng 15\% & 0,820 & \textbf{0,915} \\
+        Xoay 90° & \textbf{0,956} & 0,913 \\
+        Nghiêng 5\% & \textbf{0,968} & 0,927 \\
+        Tối 50\% & \textbf{0,945} & 0,922 \\
+        \bottomrule
+      \end{tabular}
+      \vspace{4pt}\par
+      \begin{trap}[Không kết luận ``bền hơn ở mọi điều kiện'':]
+        \scriptsize Mô hình có augmentation hơn rõ ở xoay nhỏ, blur nặng, nghiêng nhiều; ngang ở ảnh gốc; kém ở xoay 90°/180°, nghiêng nhẹ, tối 50\%, blur $\sigma$=2--3. Nguyên nhân chưa xác định. Xoay 45° bỏ qua vì nhãn nở (độ khít 0,48). Một seed, hai bo, 120 ảnh.
+      \end{trap}
+    \end{column}
+  \end{columns}
+\end{frame}
+\note{Nguồn: results/robustness.csv. Trên val mô hình có augmentation tốt hơn hoặc ngang ở mọi mức, trên test thì không đồng đều; quy tắc chọn mô hình được viết sau khi đã xem robustness trên val (configs/train_params.md).}
+
+\begin{frame}{Kết quả: \hl{tốc độ} từng bước của demo}
+  \IfFileExists{bang_tocdo.tex}{\input{bang_tocdo.tex}}{%
+    \textcolor{red}{\textbf{CHƯA CÓ SỐ LIỆU:} chạy \texttt{python tools/benchmark\_speed.py --devices 0 cpu} rồi \texttt{python tools/make\_speed\_table.py}.}\par}
+  \vspace{2pt}
+  \begin{trap}[Ba loại số đo khác nhau, không so trực tiếp:]
+    \tiny \texttt{eval.py}: 25,7 ms/ảnh (batch 8, không gồm đọc và vẽ ảnh). \texttt{speed.csv}: từng bước của demo, một ảnh mỗi lần. Công trình gốc: 0,989 s/ảnh trên CPU i7-7700 (căn chỉnh 0,622 s); phần cứng khác nên chỉ tham khảo.
+  \end{trap}
+\end{frame}
+\note{Số của demo lấy từ results/speed.csv và speed_env.json (ghi GPU, CPU, phiên bản). Nếu bảng chưa có thì chưa được nói con số tốc độ của demo.}
+
+%% ============================================================ 5. TRIỂN KHAI, KẾT LUẬN
+\section{Triển khai, kết luận}
+\begin{frame}{Demo trực tiếp: ba ca \hl{xoay, nghiêng, mờ}}
+  \centering\scriptsize
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.31\textwidth}\centering
+      \includegraphics[height=3.0cm]{../../demo/samples/08_short_rot15.jpg}\\[2pt]
+      \textbf{Xoay 15°}\\ mAP50 test: 0,948 (cũ 0,578)
+    \end{column}
+    \begin{column}{0.31\textwidth}\centering
+      \includegraphics[height=3.0cm]{../../demo/samples/08_short_tilt15.jpg}\\[2pt]
+      \textbf{Nghiêng 15\%}\\ mAP50 test: 0,915 (cũ 0,820)
+    \end{column}
+    \begin{column}{0.31\textwidth}\centering
+      \includegraphics[height=3.0cm]{../../demo/samples/08_short_blur_s5.jpg}\\[2pt]
+      \textbf{Mờ $\sigma$=5}\\ mAP50 test: 0,902 (cũ 0,781); demo cảnh báo ``mờ nặng''
+    \end{column}
+  \end{columns}
+  \vspace{6pt}
+  \begin{key}[Kịch bản:]
+    \scriptsize (1) Tab 1, chế độ Nhanh, ảnh xoay 15°: xem hộp, thời gian từng bước. (2) Ảnh mờ $\sigma$=5: đọc cảnh báo, hạ ngưỡng tin cậy. (3) Tab 4 với ảnh nghiêng và ảnh bo chuẩn: vùng bị loại màu xám. Số mAP50 là của cả tập test sau biến đổi, không phải của riêng ảnh này; ảnh mẫu lấy từ bo test 08. Nếu sự cố, mở clip dự phòng.
+  \end{key}
+\end{frame}
+\note{Ba ảnh nằm trong demo/samples. Nhắc rõ: mô hình mới không bền hơn ở mọi điều kiện (trang Kết quả 9). Hai lớp Mouse Bite và Spur chỉ có trong samples khi chạy make_demo_samples.py với --dataset.}
+
+\begin{frame}[label=summary]{Tổng kết kết quả}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.1}\setlength{\tabcolsep}{5pt}
+  \begin{tabular}{@{}L{6.4cm}rrr L{2.6cm}@{}}
+    \toprule
+    \hdr{Test, IoU 0,5} & \hdr{P} & \hdr{R} & \hdr{F1} & \hdr{Ghi chú} \\
+    \midrule
+    XOR cải tiến & 0,656 & 0,621 & 0,638 & chỉ định vị \\
+    v8s\_board thuần & 0,609 & 0,953 & 0,743 & khớp cùng lớp \\
+    v8s\_board + lọc XOR & 0,966 & 0,953 & 0,960 & khớp cùng lớp \\
+    final\_aug thuần & 0,571 & 0,965 & 0,717 & khớp cùng lớp \\
+    \rowcolor{teal!12}
+    \textbf{final\_aug + lọc XOR (mô hình cuối)} & \textbf{0,970} & \textbf{0,965} & \textbf{0,968} & khớp cùng lớp \\
+    \bottomrule
+  \end{tabular}
+  \vspace{3pt}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.235\textwidth}
+      \begin{card}[height=2.1cm]{coral}\scriptsize \textbf{1. Phát hiện.} Mô hình cuối \texttt{final\_aug}: $\mathrm{mAP}_{50}$ 0,975 (val), 0,973 (test).\end{card}
+    \end{column}
+    \begin{column}{0.235\textwidth}
+      \begin{card}[height=2.1cm]{coral}\scriptsize \textbf{2. Phân tích lỗi} (v8s\_board). 307 hộp thừa trên test; 94,5\% ở 5 vị trí cố định (chi tiết của bo).\end{card}
+    \end{column}
+    \begin{column}{0.235\textwidth}
+      \begin{card}[height=2.1cm]{coral}\scriptsize \textbf{3. Kết hợp.} Lọc XOR loại 418/436 hộp thừa, giữ recall 0,965.\end{card}
+    \end{column}
+    \begin{column}{0.235\textwidth}
+      \begin{card}[height=2.1cm]{coral}\scriptsize \textbf{4. Đánh giá.} Chia theo bo: kiểm tra trên bo chưa thấy khi huấn luyện.\end{card}
+    \end{column}
+  \end{columns}
+  \vspace{2pt}
+  \begin{key}[Kết luận:]
+    \small Hai hướng bổ trợ nhau: YOLO cung cấp vị trí và nhãn lớp, ảnh mẫu loại các chi tiết thiết kế bị nhận nhầm là lỗi. Với mô hình cuối, precision trên test tăng từ 0,571 lên 0,970, recall giữ 0,965.
+  \end{key}
+\end{frame}
+\note{Hàng XOR chỉ đo định vị (ghép theo IoU, không xét lớp) nên không so sánh tuyệt đối với hai hàng dưới.}
+
+\begin{frame}{Hạn chế và \hl{hướng phát triển}}
+  \footnotesize
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{trap}[Hạn chế:]
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item \textbf{Dữ liệu:} 10 bo, một seed, mỗi tập 2 bo; lỗi tạo bằng chỉnh sửa ảnh.
+          \item \textbf{Kết hợp:} cần ảnh mẫu đúng bo; chưa thử bo mới không có mẫu.
+          \item \textbf{Đánh giá:} test đã dùng để phân tích lỗi; mô hình, ngưỡng, $\tau_{px}$ chọn trên validation; cần kiểm chứng trên bo khác.
+          \item \textbf{Spur:} recall 0,82; phân loại nhầm sang Spurious Copper.
+          \item \textbf{Độ bền:} augmentation không bền hơn ở mọi điều kiện; chế độ cắt ô kém hơn chế độ Nhanh.
+        \end{itemize}
+      \end{trap}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{key}[Hướng phát triển:]
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item Đánh giá chéo theo bo, bổ sung bo huấn luyện.
+          \item Hộp thừa lặp lại làm mẫu âm khó, hoán đổi bo train/test.
+          \item Cải thiện recall và phân biệt lớp Spur.
+          \item Thêm seed; kiểm tra căn chỉnh với ảnh xoay (thư mục \mycode{rotation}).
+          \item Tìm nguyên nhân chế độ cắt ô kém hơn.
+        \end{itemize}
+      \end{key}
+    \end{column}
+  \end{columns}
+\end{frame}
+\note{Hạn chế lớn nhất là số lượng bo: kết quả kết hợp trên test dựa trên hai bo với đúng năm vị trí lặp lại. Kiểm chứng sạch hơn: hoán đổi bo 08, 12 vào huấn luyện và chọn hai bo khác làm test.}
+
+%% ============================================================ TÀI LIỆU THAM KHẢO
+\begin{frame}{Tài liệu tham khảo}
+  \footnotesize
+  \begin{thebibliography}{99}
+    \setlength{\itemsep}{3pt}
+    \bibitem[1]{r1} W. Huang, P. Wei, \textit{A PCB Dataset for Defects Detection and Classification}, arXiv:1901.08204, 2019.
+    \bibitem[2]{r2} Ixiaohuihuihui, \textit{Tiny-Defect-Detection-for-PCB}, GitHub repository.
+    \bibitem[3]{r3} R. Ding et al., \textit{TDD-Net: a tiny defect detection network for printed circuit boards}, CAAI Transactions on Intelligence Technology, vol. 4, no. 2, pp. 110--116, 2019.
+    \bibitem[4]{r4} Ultralytics, \textit{YOLO Documentation}, \url{https://docs.ultralytics.com}.
+    \bibitem[5]{r5} OpenCV, \textit{OpenCV Documentation}, \url{https://docs.opencv.org}.
+    \bibitem[6]{r6} Gradio, \textit{Gradio Documentation}, \url{https://www.gradio.app/docs}.
+  \end{thebibliography}
+\end{frame}
+
+%% ============================================================ Q&A
+\begin{frame}[c]
+  \vfill
+  \hspace*{0.6cm}\begin{minipage}{13cm}
+    {\color{coral}\ttfamily\fontsize{36}{40}\selectfont PCB-Defect-Detection}\\[10pt]
+    {\fontsize{24}{28}\selectfont\bfseries Xin cảm ơn đã lắng nghe.}\\[10pt]
+    {\color{muted}\large Câu hỏi và thảo luận}
+  \end{minipage}
+  \vfill
+\end{frame}
+\note{Chuẩn bị trả lời: (1) lý do chia theo bo; (2) mAP cao nhưng precision thấp; (3) mức độ rò rỉ của tập test; (4) bo mới không có ảnh mẫu; (5) nguyên nhân hướng XOR thấp hơn công trình gốc ở phân loại vùng tìm ra; (6) bản chất hộp thừa ở bo 12.}
+
+%% ============================================================ DỰ PHÒNG (trả lời câu hỏi, không trình bày)
+\appendix
+\section{Dự phòng}
+\begin{frame}[c]
+  \centering
+  {\fontsize{26}{30}\selectfont\bfseries Slide dự phòng}\\[8pt]
+  {\color{muted}\large Công thức, bảng chi tiết, cấu hình và kiến trúc để trả lời câu hỏi}
+\end{frame}
+
+\begin{frame}{Độ đo đánh giá}
+  \begin{columns}[T]
+    \begin{column}{0.54\textwidth}
+      \footnotesize
+      \textbf{Định vị và phát hiện (IoU $\ge$ 0,5)}
+      \[ \mathrm{IoU}(b,g)=\frac{|b\cap g|}{|b\cup g|},\qquad F_1=\frac{2PR}{P+R} \]
+      \[ P=\frac{TP}{TP+FP},\qquad R=\frac{TP}{TP+FN} \]
+      Hộp dự đoán là $TP$ nếu có IoU $\ge 0{,}5$ với một nhãn cùng lớp chưa được ghép; nhầm lớp được tính là một $FP$ và một $FN$.\\[4pt]
+      \textbf{Chất lượng mô hình phát hiện:} AP theo từng lớp, $\mathrm{mAP}_{50}$ và $\mathrm{mAP}_{50\text{--}95}$ (trung bình AP trên các ngưỡng IoU từ 0,5 đến 0,95).
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \footnotesize
+      \textbf{Sai số số lượng lỗi \cite{r1}}
+      \[ P_d=\frac{|d-a|}{a}\times 100\% \]
+      với $d$ là số vùng phát hiện, $a$ là số lỗi thật.\\[4pt]
+      \textbf{Phân loại:} độ chính xác top-1 và ma trận nhầm lẫn.\\[4pt]
+      \textbf{Phân tích lỗi:} mỗi dự đoán được xếp vào một trong bốn loại: \textit{đúng}, \textit{nhầm lớp}, \textit{bỏ sót}, \textit{thừa}.
+    \end{column}
+  \end{columns}
+  \vspace{4pt}
+  \begin{why}[Nhận xét:]
+    \footnotesize $P_d$ chỉ so sánh số lượng, không kiểm tra vị trí; việc báo thừa và bỏ sót có thể bù trừ nhau. Vì vậy $P_d$ được báo cáo cùng $P$, $R$, $F_1$ theo IoU.
+  \end{why}
+\end{frame}
+\note{Các độ đo được tính trên cùng tập test gồm 120 ảnh và 601 nhãn. $P_d$ giúp đối chiếu với công trình gốc; $P$, $R$, $F_1$ theo IoU kiểm tra thêm vị trí.}
+
+\begin{frame}{Tiền xử lý: chuyển nhãn \hl{VOC} sang \hl{YOLO} và cắt vùng lỗi}
+  \centering
+  \begin{tikzpicture}[
+      bx/.style={rounded corners=4pt,fill=coral!6,draw=coral!40,thick,text width=2.75cm,minimum height=1.65cm,align=center,inner sep=4pt,font=\footnotesize},
+      ar/.style={-{Stealth},thick,coral}]
+    \node[bx] (a) at (0,0) {\textbf{Bộ PCB gốc}\\[2pt]\scriptsize \mycode{images/}, \mycode{Annotations/} (VOC), \mycode{PCB\_USED/}};
+    \node[bx] (b) at (3.5,0) {\mycode{divide\_data.py}\\[2pt]\scriptsize kiểm tra XML, chia theo bo, đổi định dạng nhãn};
+    \node[bx] (c) at (7.0,0) {\textbf{Dữ liệu YOLO theo bo}\\[2pt]\scriptsize \mycode{board\_split.json}, \mycode{data\_board.yaml}, \mycode{data\_audit.csv}};
+    \node[bx] (d) at (10.5,0) {\mycode{collect\_crops.py}\\[2pt]\scriptsize ảnh cắt 128$\times$128 cho bộ phân loại};
+    \draw[ar] (a) -- (b); \draw[ar] (b) -- (c); \draw[ar] (c) -- (d);
+  \end{tikzpicture}
+  \vspace{-3pt}\par
+
+  \raggedright
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.52\textwidth}
+      \begin{key}[Chuyển đổi nhãn:]
+        \footnotesize Với ảnh kích thước $W\times H$ và hộp $(x_{\min},y_{\min},x_{\max},y_{\max})$ đã giới hạn trong khung ảnh:
+        \[ x_c=\frac{x_{\min}+x_{\max}}{2W},\quad y_c=\frac{y_{\min}+y_{\max}}{2H} \]
+        \[ w=\frac{x_{\max}-x_{\min}}{W},\quad h=\frac{y_{\max}-y_{\min}}{H} \]
+        \scriptsize Chỉ số lớp theo thứ tự chữ cái: 0 Missing Hole, 1 Mouse Bite, 2 Open Circuit, 3 Short, 4 Spur, 5 Spurious Copper.
+      \end{key}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{why}[Ảnh cắt cho bộ phân loại:]
+        \footnotesize Vùng vuông quanh hộp nhãn với lề 50\%, đưa về 128$\times$128, giữ nguyên cách chia theo bo: 1749 (train), 603 (val), 601 (test) ảnh cắt.
+      \end{why}
+    \end{column}
+  \end{columns}
+\end{frame}
+\note{ID bo được tách từ phần tên ảnh trước dấu gạch dưới (ví dụ \texttt{08\_short\_01.jpg} thuộc bo 08).}
+
+\begin{frame}{Bộ phân loại vùng lỗi}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \footnotesize
+      \renewcommand{\arraystretch}{1.25}\setlength{\tabcolsep}{4pt}
+      \begin{tabular}{@{}L{3.0cm}L{3.2cm}@{}}
+        \toprule
+        Mô hình & YOLOv8n-cls \\
+        Đầu vào & ảnh cắt 128$\times$128, lề 50\% \\
+        Số ảnh cắt & 1749 / 603 / 601 \\
+        Batch / epoch tối đa & 64 / 50 \\
+        Dừng sớm (patience) & 15 (epoch 31, best 16) \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{why}[Vai trò:]
+        \footnotesize Gán nhãn lớp cho các hộp do hướng đối chiếu ảnh mẫu tạo ra.
+      \end{why}
+      \vspace{4pt}
+      \begin{key}[Hai chế độ đánh giá:]
+        \footnotesize (i) trên ảnh cắt theo nhãn thật, cho cận trên của độ chính xác; (ii) trên hộp do bước XOR định vị đúng, phản ánh điều kiện sử dụng thực tế.
+      \end{key}
+    \end{column}
+  \end{columns}
+\end{frame}
+\note{File: \texttt{tools/train\_cls.py}, \texttt{configs/train\_params.md}.}
+
+\begin{frame}{Kết quả: các vị trí đó là \hl{chi tiết của bo}}
   \centering
   \includegraphics[width=0.58\textwidth]{../../results/hotspot2_08_180_1080.png}\par
   \mynote{Bo 08, vị trí (180, 1080), 6 ảnh test khác nhau (ảnh lớp Missing Hole). Hộp đỏ là vị trí hộp thừa.}
@@ -649,7 +885,7 @@
 \end{frame}
 \note{Ảnh: \texttt{results/hotspot2\_*.png}, sinh bằng \texttt{tools/crop\_hotspot\_v2.py}.}
 
-\begin{frame}{Kết quả 5: khảo sát ngưỡng và \hl{ngưỡng theo lớp}}
+\begin{frame}{Kết quả: khảo sát ngưỡng và \hl{ngưỡng theo lớp}}
   \begin{columns}[T]
     \begin{column}{0.50\textwidth}
       \footnotesize
@@ -688,7 +924,7 @@
 \end{frame}
 \note{Nguồn: \texttt{configs/thresholds.json}, \texttt{reports/bang\_so\_lieu.md}.}
 
-\begin{frame}{Kết quả 6: hướng đối chiếu ảnh mẫu, \hl{định vị}}
+\begin{frame}{Kết quả: hướng đối chiếu ảnh mẫu, \hl{định vị}}
   \begin{columns}[T]
     \begin{column}{0.46\textwidth}
       \footnotesize
@@ -721,7 +957,7 @@
 \end{frame}
 \note{Nguồn: \texttt{results/pipeline\_val.csv}, \texttt{pipeline\_test.csv} (biến thể cải tiến). Việc ghép hộp theo IoU không xét lớp; phân loại được đo ở slide kế tiếp.}
 
-\begin{frame}{Kết quả 7: phân loại vùng lỗi, nhầm lẫn giữa \hl{Spur} và \hl{Spurious Copper}}
+\begin{frame}{Kết quả: phân loại vùng lỗi, nhầm lẫn giữa \hl{Spur} và \hl{Spurious Copper}}
   \begin{columns}[T]
     \begin{column}{0.46\textwidth}
       \footnotesize
@@ -756,48 +992,7 @@
 \end{frame}
 \note{Nguồn: \texttt{results/pipeline\_test\_cls.csv}; top-1 trên ảnh cắt: \texttt{configs/train\_params.md}. Do đó nhãn lớp trong phương pháp kết hợp được lấy từ YOLO.}
 
-\begin{frame}{Kết quả 8: \hl{YOLO + lọc XOR} trên test}
-  \centering
-  \footnotesize
-  \renewcommand{\arraystretch}{1.3}\setlength{\tabcolsep}{6pt}
-  \begin{tabular}{@{}lrrrrrr@{}}
-    \toprule
-    \hdr{Test, IoU 0,5} & \hdr{TP} & \hdr{FP} & \hdr{FN} & \hdr{P} & \hdr{R} & \hdr{F1} \\
-    \midrule
-    YOLOv8s thuần & 573 & 368 & 28 & 0,609 & 0,953 & 0,743 \\
-    \rowcolor{teal!12}
-    \textbf{YOLOv8s + lọc XOR} & \textbf{573} & \textbf{20} & \textbf{28} & \textbf{0,966} & \textbf{0,953} & \textbf{0,960} \\
-    \bottomrule
-  \end{tabular}
-  \vspace{6pt}\par
-  \begin{columns}[T,onlytextwidth]
-    \begin{column}{0.52\textwidth}
-      \footnotesize
-      \renewcommand{\arraystretch}{1.25}\setlength{\tabcolsep}{2pt}
-      \begin{tabular}{@{}lrrr@{}}
-        \toprule
-        \hdr{Lớp (test)} & \hdr{FP thuần} & \hdr{FP + XOR} & \hdr{P + XOR} \\
-        \midrule
-        Missing Hole & 238 & \cellcolor{teal!15}0 & 1,000 \\
-        Mouse Bite & 8 & 8 & 0,923 \\
-        Open Circuit & 1 & 1 & 0,990 \\
-        Short & 61 & \cellcolor{teal!15}2 & 0,980 \\
-        Spur & 1 & 1 & 0,988 \\
-        Spurious Copper & 59 & \cellcolor{teal!15}8 & 0,925 \\
-        \bottomrule
-      \end{tabular}
-    \end{column}
-    \begin{column}{0.44\textwidth}
-      \raggedright
-      \begin{key}[Nhận xét:]
-        \footnotesize Phương pháp loại 348/368 hộp thừa mà không làm mất hộp đúng nào (TP giữ nguyên 573): $P$ tăng 0,609 $\to$ 0,966, $F_1$ tăng 0,743 $\to$ 0,960. Hiệu quả tập trung ở ba lớp có vị trí lặp lại.
-      \end{key}
-    \end{column}
-  \end{columns}
-\end{frame}
-\note{Nguồn: \texttt{results/fusion\_test.csv}. $P$, $R$ ở đây là chỉ số gộp, khớp cùng lớp ở IoU 0,5, nên số FP (368) khác số hộp thừa (307, 245) ở các slide trước do cách ghép khác nhau. Test được chạy một lần, 0 ảnh căn chỉnh thất bại.}
-
-\begin{frame}{Kết quả 8 (tiếp): độ nhạy của tham số \hl{$\tau_{px}$}}
+\begin{frame}{Kết quả: độ nhạy của tham số \hl{$\tau_{px}$}}
   \begin{columns}[T]
     \begin{column}{0.46\textwidth}
       \footnotesize
@@ -830,28 +1025,6 @@
 \end{frame}
 \note{Nguồn: \texttt{results/fusion\_val\_sweep.csv}.}
 
-\begin{frame}{So sánh với công trình gốc \cite{r1}: sai số số lượng \hl{$P_d$}}
-  \footnotesize
-  \renewcommand{\arraystretch}{1.3}\setlength{\tabcolsep}{5pt}
-  \begin{tabular}{@{}L{4.4cm}L{3.5cm}rrr@{}}
-    \toprule
-    \hdr{Phương pháp} & \hdr{Tập đánh giá} & \hdr{$d$} & \hdr{$a$} & \hdr{$P_d$} \\
-    \midrule
-    Công trình gốc \cite{r1} (SURF + XOR) & Toàn bộ 693 ảnh & 2955 & 2953 & 0,07\% \\
-    XOR cải tiến (nhóm) & Validation & 598 & 603 & 0,83\% \\
-    XOR cải tiến (nhóm) & Test & 569 & 601 & 5,32\% \\
-    YOLOv8s thuần & Test & 941 & 601 & 56,57\% \\
-    \rowcolor{teal!12}
-    \textbf{YOLOv8s + lọc XOR} & Test & \textbf{593} & \textbf{601} & \textbf{1,33\%} \\
-    \bottomrule
-  \end{tabular}
-  \vspace{6pt}\par
-  \begin{trap}[Lưu ý khi so sánh:]
-    \footnotesize Công trình gốc đánh giá trên toàn bộ 693 ảnh, không có tập giữ lại, và không báo cáo $P$, $R$ theo IoU hay mAP. Nhóm đánh giá trên 2 bo không dùng khi chọn tham số. $P_d$ chỉ so sánh số lượng nên cần đặt cạnh $P$, $R$ theo IoU: $F_1$ của XOR cải tiến là 0,638, của YOLOv8s + lọc XOR là 0,960.
-  \end{trap}
-\end{frame}
-\note{Công thức $P_d$ theo công trình gốc. YOLO thuần có 941 dự đoán nên $P_d$ = 56,57\% do hộp thừa. $P_d$ thấp không bảo đảm đúng vị trí.}
-
 \begin{frame}{So sánh với công trình gốc \cite{r1}: phân loại và \hl{thời gian}}
   \footnotesize
   \renewcommand{\arraystretch}{1.3}\setlength{\tabcolsep}{5pt}
@@ -861,7 +1034,7 @@
     \midrule
     Phân loại trên ảnh cắt theo nhãn (test) & 97,74\% & 0,990 (top-1) \\
     Phân loại trên vùng do bước định vị tìm ra & 99,40\% & 0,917 \\
-    Thời gian một ảnh & 0,9889 s (đăng ký ảnh 0,6219 s) & YOLO 25,71 ms; đường XOR: chưa đo \\
+    Thời gian một ảnh & 0,9889 s (đăng ký ảnh 0,6219 s) & YOLO 25,71 ms (eval); demo: SIFT + XOR 2,53 s (GPU), 6,39 s (CPU) \\
     \bottomrule
   \end{tabular}
   \vspace{6pt}\par
@@ -875,8 +1048,6 @@
 \end{frame}
 \note{Công trình gốc nhận xét ảnh cắt từ so sánh với ảnh mẫu nhỏ hơn ảnh cắt theo nhãn. Kết quả ngược chiều của hai nghiên cứu chưa được giải thích đầy đủ.}
 
-%% ============================================================ 5. TRIỂN KHAI, KẾT LUẬN
-\section{Triển khai, kết luận}
 \begin{frame}{Hệ thống demo}
   \begin{columns}[T]
     \begin{column}{0.58\textwidth}
@@ -886,14 +1057,15 @@
         \toprule
         \hdr{Chức năng} & \hdr{Đầu vào} & \hdr{Phương pháp} \\
         \midrule
-        Phát hiện nhanh & một ảnh & YOLOv8s \\
+        Phát hiện nhanh & một ảnh & YOLOv8s: Nhanh hoặc Chính xác (cắt ô) \\
         Đối chiếu ảnh mẫu & ảnh + ảnh bo chuẩn & SIFT, XOR, phân loại \\
         Đối chiếu hai hướng & ảnh + ảnh bo chuẩn & cả hai, ghép hộp ở IoU $\geq$ 0,1 \\
+        YOLO + lọc XOR & ảnh + ảnh bo chuẩn & YOLO, giữ hộp khác ảnh mẫu \\
         \bottomrule
       \end{tabular}
       \vspace{6pt}\par
-      \begin{why}[Cơ chế an toàn:]
-        \scriptsize Kiểm tra đầu vào (loại, kích thước, giải mã); tự kiểm tra bộ phân loại bằng 12 ảnh mẫu khi khởi động; chuyển sang CPU khi hết bộ nhớ GPU; thông báo khi căn chỉnh thất bại.
+      \begin{why}[An toàn, tốc độ:]
+        \scriptsize Kiểm tra đầu vào, tự kiểm bộ phân loại, chuyển CPU khi hết bộ nhớ GPU. Nạp mô hình một lần, warm-up, FP16, hiển thị thời gian từng bước, \textbf{cảnh báo ảnh mờ}. Chế độ Chính xác (cắt ô) \textbf{kém hơn Nhanh} trên val (F1 0,81--0,91 so với 0,97); chỉ để thử nghiệm.
       \end{why}
     \end{column}
     \begin{column}{0.38\textwidth}
@@ -940,98 +1112,8 @@ python demo/app.py
   \end{columns}
   \vspace{4pt}
   \begin{key}[Tái lập:]
-    \footnotesize Kiểm thử \mycode{pytest} với mô hình giả, chạy tự động trên GitHub Actions; Docker (CPU); trọng số lưu trên Hugging Face. Mỗi số liệu truy được về một file dưới \mycode{results/} hoặc nhật ký \mycode{configs/train\_params.md}.
+    \footnotesize Kiểm thử \mycode{pytest} với mô hình giả, chạy tự động trên GitHub Actions; Docker (CPU); trọng số không nằm trong Git (\mycode{*.pt} bị chặn): nộp kèm dự án, đặt vào \mycode{models/}. Mỗi số liệu truy được về một file dưới \mycode{results/} hoặc nhật ký \mycode{configs/train\_params.md}.
   \end{key}
 \end{frame}
-
-\begin{frame}[label=summary]{Tổng kết kết quả}
-  \footnotesize
-  \renewcommand{\arraystretch}{1.3}\setlength{\tabcolsep}{5pt}
-  \begin{tabular}{@{}L{5.0cm}rrr L{2.6cm}@{}}
-    \toprule
-    \hdr{Test, IoU 0,5} & \hdr{P} & \hdr{R} & \hdr{F1} & \hdr{Ghi chú} \\
-    \midrule
-    XOR cải tiến & 0,656 & 0,621 & 0,638 & chỉ định vị \\
-    YOLOv8s thuần (trước lọc XOR) & 0,609 & 0,953 & 0,743 & khớp cùng lớp \\
-    \rowcolor{teal!12}
-    \textbf{YOLOv8s + lọc XOR} & \textbf{0,966} & \textbf{0,953} & \textbf{0,960} & khớp cùng lớp \\
-    \bottomrule
-  \end{tabular}
-  \vspace{3pt}
-
-  \begin{columns}[T,onlytextwidth]
-    \begin{column}{0.235\textwidth}
-      \begin{card}[height=2.6cm]{coral}\scriptsize \textbf{1. Phát hiện.} YOLOv8s: $\mathrm{mAP}_{50}$ 0,978 (val), 0,972 (test).\end{card}
-    \end{column}
-    \begin{column}{0.235\textwidth}
-      \begin{card}[height=2.6cm]{coral}\scriptsize \textbf{2. Phân tích lỗi.} 307 hộp thừa trên test; 94,5\% ở 5 vị trí cố định (chi tiết của bo).\end{card}
-    \end{column}
-    \begin{column}{0.235\textwidth}
-      \begin{card}[height=2.6cm]{coral}\scriptsize \textbf{3. Kết hợp.} Lọc XOR loại 348/368 hộp thừa, giữ recall 0,953.\end{card}
-    \end{column}
-    \begin{column}{0.235\textwidth}
-      \begin{card}[height=2.6cm]{coral}\scriptsize \textbf{4. Đánh giá.} Chia theo bo: kiểm tra trên bo chưa thấy khi huấn luyện.\end{card}
-    \end{column}
-  \end{columns}
-  \vspace{4pt}
-  \begin{key}[Kết luận:]
-    \small Hai hướng bổ trợ nhau: YOLO cung cấp vị trí và nhãn lớp, ảnh mẫu loại các chi tiết thiết kế bị nhận nhầm là lỗi. Precision trên test tăng từ 0,609 lên 0,966 với recall 0,953.
-  \end{key}
-\end{frame}
-\note{Hàng XOR chỉ đo định vị (ghép theo IoU, không xét lớp) nên không so sánh tuyệt đối với hai hàng dưới.}
-
-\begin{frame}{Hạn chế và \hl{hướng phát triển}}
-  \footnotesize
-  \begin{columns}[T,onlytextwidth]
-    \begin{column}{0.48\textwidth}
-      \begin{trap}[Hạn chế:]
-        \begin{itemize}\setlength{\itemsep}{1pt}
-          \item \textbf{Dữ liệu:} 10 bo, một seed, mỗi tập 2 bo; lỗi được tạo bằng chỉnh sửa ảnh.
-          \item \textbf{Phương pháp kết hợp:} yêu cầu ảnh mẫu của đúng bo; chưa đánh giá trường hợp bo mới không có mẫu.
-          \item \textbf{Đánh giá:} tập test đã được dùng để phân tích lỗi; mô hình, ngưỡng và $\tau_{px}$ chọn trên validation, nhưng kết quả sau khi kết hợp cần kiểm chứng thêm trên bo khác.
-          \item \textbf{Lớp Spur:} recall 0,82 (18 hộp bỏ sót), phân loại nhầm sang Spurious Copper.
-        \end{itemize}
-      \end{trap}
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      \begin{key}[Hướng phát triển:]
-        \begin{itemize}\setlength{\itemsep}{1pt}
-          \item Đánh giá chéo theo bo và bổ sung bo huấn luyện.
-          \item Đưa các hộp thừa lặp lại vào huấn luyện làm mẫu âm khó, với hoán đổi bo giữa train và test.
-          \item Cải thiện recall và độ phân biệt của lớp Spur.
-          \item Bổ sung seed để đo độ dao động; đo thời gian đường XOR trên toàn bộ test; kiểm tra độ bền của bước căn chỉnh với ảnh xoay (thư mục \mycode{rotation}).
-          \item Hoàn thiện demo, báo cáo đầy đủ và đóng gói kho mã.
-        \end{itemize}
-      \end{key}
-    \end{column}
-  \end{columns}
-\end{frame}
-\note{Hạn chế lớn nhất là số lượng bo: kết quả kết hợp trên test dựa trên hai bo với đúng năm vị trí lặp lại. Kiểm chứng sạch hơn: hoán đổi bo 08, 12 vào huấn luyện và chọn hai bo khác làm test.}
-
-%% ============================================================ TÀI LIỆU THAM KHẢO
-\begin{frame}{Tài liệu tham khảo}
-  \footnotesize
-  \begin{thebibliography}{99}
-    \setlength{\itemsep}{3pt}
-    \bibitem[1]{r1} W. Huang, P. Wei, \textit{A PCB Dataset for Defects Detection and Classification}, arXiv:1901.08204, 2019.
-    \bibitem[2]{r2} Ixiaohuihuihui, \textit{Tiny-Defect-Detection-for-PCB}, GitHub repository.
-    \bibitem[3]{r3} R. Ding et al., \textit{TDD-Net: a tiny defect detection network for printed circuit boards}, CAAI Transactions on Intelligence Technology, vol. 4, no. 2, pp. 110--116, 2019.
-    \bibitem[4]{r4} Ultralytics, \textit{YOLO Documentation}, \url{https://docs.ultralytics.com}.
-    \bibitem[5]{r5} OpenCV, \textit{OpenCV Documentation}, \url{https://docs.opencv.org}.
-    \bibitem[6]{r6} Gradio, \textit{Gradio Documentation}, \url{https://www.gradio.app/docs}.
-  \end{thebibliography}
-\end{frame}
-
-%% ============================================================ Q&A
-\begin{frame}[c]
-  \vfill
-  \hspace*{0.6cm}\begin{minipage}{13cm}
-    {\color{coral}\ttfamily\fontsize{36}{40}\selectfont PCB-Defect-Detection}\\[10pt]
-    {\fontsize{24}{28}\selectfont\bfseries Xin cảm ơn đã lắng nghe.}\\[10pt]
-    {\color{muted}\large Câu hỏi và thảo luận}
-  \end{minipage}
-  \vfill
-\end{frame}
-\note{Chuẩn bị trả lời: (1) lý do chia theo bo; (2) mAP cao nhưng precision thấp; (3) mức độ rò rỉ của tập test; (4) bo mới không có ảnh mẫu; (5) nguyên nhân hướng XOR thấp hơn công trình gốc ở phân loại vùng tìm ra; (6) bản chất hộp thừa ở bo 12.}
 
 \end{document}

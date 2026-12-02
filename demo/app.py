@@ -3,8 +3,8 @@
     python demo/app.py                       # local: http://127.0.0.1:7860
     python demo/app.py --device cpu          # no GPU (recommended on a laptop with a small GPU)
     python demo/app.py --host 0.0.0.0 --auth team:secret
-Weights: models/best.pt (detector, required) and models/best_cls.pt (crop classifier, needed for the template tabs),
-or HF_MODEL_REPO=<user>/<repo>. See demo/README.md.
+Weights: models/best.pt (detector, required) and models/best_cls.pt (crop classifier, needed for the template tabs).
+See demo/README.md.
 """
 from __future__ import annotations
 
@@ -38,6 +38,23 @@ DISCLAIMER = ("Công cụ phục vụ nghiên cứu và học tập, **không ph
 # ----------------------------------------------------------------------------------------------------------------------
 # presentation helpers
 # ----------------------------------------------------------------------------------------------------------------------
+STEP_NAMES = {"decode": "đọc ảnh", "preprocess": "tiền xử lý (thu nhỏ/cắt ô)", "inference": "suy luận", "postprocess": "hậu xử lý (NMS)",
+              "render": "vẽ kết quả", "blur_check": "kiểm tra độ nét", "yolo": "YOLO", "align_xor": "căn chỉnh + XOR", "classify": "phân loại",
+              "xor_classify": "XOR + phân loại", "xor_verify": "xác minh XOR"}
+
+
+def timings_md(a: Analysis) -> str:
+    """Bảng thời gian từng bước (ms); 'tổng' là thời gian thật từ lúc nhận ảnh, có thể lớn hơn tổng các bước vì còn bước nhỏ không đo riêng."""
+    steps = [(k, v) for k, v in a.timings_ms.items() if k in STEP_NAMES and v > 0]
+    if not steps:
+        return ""
+    head = "| " + " | ".join(STEP_NAMES[k] for k, _ in steps) + " | **tổng** |"
+    sep = "|" + "---:|" * (len(steps) + 1)
+    row = "| " + " | ".join(f"{v:.0f}" for _, v in steps) + f" | **{a.timings_ms.get('total', 0.0):.0f}** |"
+    dev = f"thiết bị {a.params.get('device', '?')}" + (", FP16" if a.params.get("fp16") else "")
+    return f"<sub>Thời gian từng bước (ms), {dev}:</sub>\n\n{head}\n{sep}\n{row}"
+
+
 def verdict_md(a: Analysis) -> str:
     n = len(a.detections)
     total = a.timings_ms.get("total", 0.0)
@@ -50,7 +67,9 @@ def verdict_md(a: Analysis) -> str:
         parts = [f"{c} × {name}" for name, c in a.counts().items() if c]
         head = f"### Phát hiện {n} vùng nghi lỗi"
         body = " · ".join(parts)
-    return f"{head}\n{body}\n\n<sub>Phương pháp: {where} · {total:.0f} ms · ảnh {a.image_shape[1]}×{a.image_shape[0]} px · mã {a.request_id}</sub>"
+    mode = {"fast": " (chế độ Nhanh)", "accurate": f" (chế độ Chính xác, {a.params.get('tiles', '?')} ô)"}.get(a.params.get("mode", ""), "")
+    return (f"{head}\n{body}\n\n<sub>Phương pháp: {where}{mode} · {total:.0f} ms · ảnh {a.image_shape[1]}×{a.image_shape[0]} px · mã {a.request_id}</sub>"
+            f"\n\n{timings_md(a)}")
 
 
 def counts_rows(a: Analysis) -> list[list]:
@@ -114,7 +133,7 @@ Thiết bị: **{i['device']}** · ultralytics {v['ultralytics'] or '—'} · to
 Sáu loại lỗi: {', '.join(CLASS_DISPLAY)}.
 
 **Ngưỡng tin cậy mặc định {inspector.s.default_conf:.2f}** được chọn trên tập validation (ưu tiên recall: ít bỏ sót nhất, báo cáo mục 6.5),
-không chọn trên test. Điểm của YOLO không phải xác suất đúng: mô hình hiếm khi cho điểm trên 0,8 nên 0,5–0,7 vẫn là kết quả bình thường.
+không chọn trên test. {class_conf_md(inspector)} Điểm của YOLO không phải xác suất đúng: mô hình hiếm khi cho điểm trên 0,8 nên 0,5–0,7 vẫn là kết quả bình thường.
 
 {reference_md(inspector)}
 
@@ -127,12 +146,17 @@ không chọn trên test. Điểm của YOLO không phải xác suất đúng: m
 {DISCLAIMER}"""
 
 
-def discover_examples(directory: Path):
-    """Defect images are any image in demo/examples except template_<board>.* ; a defect '<board>_...' pairs with that template."""
-    if not directory.is_dir():
+def discover_examples(directory: Path, *more: Path):
+    """Defect images are any image in the directories except template_<board>.* ; a defect '<board>_...' pairs with that template
+    (the template may live in another directory, e.g. demo/samples pairs with the templates in demo/examples)."""
+    files = []
+    for d in (directory, *more):
+        if d is not None and Path(d).is_dir():
+            files += sorted(p for p in Path(d).iterdir() if p.suffix.lower() in IMAGE_EXTENSIONS and "copy" not in p.stem.lower())
+    if not files:
         return [], []
-    files = sorted(p for p in directory.iterdir() if p.suffix.lower() in IMAGE_EXTENSIONS)
-    templates = {p.stem.split("_", 1)[1]: p for p in files if p.stem.lower().startswith("template_")}
+    # "template_08.jpg.JPG" (đuôi kép do đổi tên) và "template_08.jpg" đều phải ghép được với "08_*"
+    templates = {p.stem.split("_", 1)[1].split(".")[0]: p for p in files if p.stem.lower().startswith("template_")}
     defects = [p for p in files if not p.stem.lower().startswith("template_")]
     pairs = [[str(d), str(templates[d.stem.split("_", 1)[0]])] for d in defects if d.stem.split("_", 1)[0] in templates]
     return [[str(d)] for d in defects], pairs
@@ -162,8 +186,8 @@ def build_ui(inspector: PCBInspector, startup_error: str | None = None) -> gr.Bl
         return (a.annotated, verdict_md(a), counts_rows(a), detections_table(a), a.crops, csv_path, json_path, notes_md(a))
 
     @guarded
-    def run_detect(image, conf, imgsz, iou):
-        return pack(inspector.detect(image, conf, int(imgsz), iou))
+    def run_detect(image, conf, imgsz, iou, mode):
+        return pack(inspector.detect(image, conf, int(imgsz), iou, "accurate" if str(mode).startswith("Chính") else "fast"))
 
     @guarded
     def run_xor(image, template):
@@ -180,7 +204,7 @@ def build_ui(inspector: PCBInspector, startup_error: str | None = None) -> gr.Bl
         a = inspector.fusion_check(image, template, conf)
         return (*pack(a), a.extra_images["xor_map"])
 
-    defect_examples, pair_examples = discover_examples(s.examples_dir)
+    defect_examples, pair_examples = discover_examples(s.examples_dir, s.samples_dir)
 
     def result_block(prefix: str, with_map: bool = False):
         """Shared output widgets; returns them in the order pack() produces."""
@@ -211,6 +235,10 @@ def build_ui(inspector: PCBInspector, startup_error: str | None = None) -> gr.Bl
                         img = gr.Image(type="filepath", label="Ảnh bo mạch cần kiểm tra", sources=["upload"])
                         conf = gr.Slider(0.05, 0.95, value=s.default_conf, step=0.05, label="Ngưỡng tin cậy",
                                          info="Thấp hơn: thấy nhiều vùng hơn nhưng nhiều báo thừa hơn. Mặc định chọn từ tập validation.")
+                        mode = gr.Radio(["Nhanh", "Chính xác (cắt ô + NMS)"], value="Nhanh" if s.mode == "fast" else "Chính xác (cắt ô + NMS)",
+                                        label="Chế độ",
+                                        info="Nhanh: toàn ảnh một lần ở imgsz 1024 (chế độ đã đo trên val/test). Chính xác: cắt ô chồng lấp ở độ phân giải "
+                                             "cao hơn rồi gộp bằng NMS. THỬ NGHIỆM: trên val kém chế độ Nhanh và chậm hơn (results/tiling_val.csv).")
                         with gr.Accordion("Tùy chọn nâng cao", open=False):
                             imgsz = gr.Radio([640, 800, 1024], value=s.imgsz, label="Kích thước ảnh đưa vào mô hình",
                                              info="Mô hình được huấn luyện và đánh giá ở 1024; 640 nhanh gấp đôi nhưng giảm mAP50-95 khoảng 0,055.")
@@ -220,7 +248,7 @@ def build_ui(inspector: PCBInspector, startup_error: str | None = None) -> gr.Bl
                             gr.Examples(examples=defect_examples, inputs=[img], label="Ảnh mẫu thử (bo mạch test)")
                     with gr.Column(scale=3):
                         o1 = result_block("t1")
-                run1.click(run_detect, [img, conf, imgsz, iou], list(o1[:8]), concurrency_limit=1)
+                run1.click(run_detect, [img, conf, imgsz, iou, mode], list(o1[:8]), concurrency_limit=1)
 
             with gr.Tab("2 · Đối chiếu ảnh mẫu (SIFT + XOR)"):
                 gr.Markdown("Cần **ảnh không lỗi của đúng bo mạch đó**. Hệ thống căn chỉnh hai ảnh bằng SIFT, XOR để tìm vùng khác nhau, "
@@ -274,6 +302,15 @@ def build_ui(inspector: PCBInspector, startup_error: str | None = None) -> gr.Bl
     return app
 
 
+def class_conf_md(inspector) -> str:
+    t = inspector.class_thresholds
+    if not t:
+        return "Demo đang dùng **một ngưỡng chung** cho mọi lớp."
+    items = ", ".join(f"{k} {v:.2f}" for k, v in t.items())
+    return (f"Demo dùng **ngưỡng theo từng lớp** chọn trên val ({items}); thanh trượt là mức sàn chung (kéo lên thì siết mọi lớp). "
+            "Ngưỡng phải khớp với trọng số đang dùng (`--class-thresholds`).")
+
+
 def parse_args(argv=None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--host")
@@ -282,9 +319,14 @@ def parse_args(argv=None) -> argparse.Namespace:
     ap.add_argument("--auth", help="user:password; strongly advised with --host 0.0.0.0")
     ap.add_argument("--device", help="auto | cpu | 0")
     ap.add_argument("--conf", type=float, help="default confidence threshold")
+    ap.add_argument("--class-thresholds", help="configs/thresholds*.json (ngưỡng theo lớp, phải khớp trọng số) hoặc 'off' để dùng một ngưỡng chung")
+    ap.add_argument("--xor-adaptive", action="store_true", help="tab 4: chỉ giữ box nổi hẳn so với nền XOR quanh nó (tuỳ chọn, chưa đo trên val)")
     ap.add_argument("--det-weights", type=Path)
     ap.add_argument("--cls-weights", type=Path)
     ap.add_argument("--lazy", action="store_true", help="do not load weights at start-up")
+    ap.add_argument("--no-warmup", action="store_true", help="skip the dummy-image warm-up at start-up")
+    ap.add_argument("--no-half", action="store_true", help="disable FP16 on GPU")
+    ap.add_argument("--mode", choices=["fast", "accurate"], help="default mode of tab 1")
     ap.add_argument("--log-level", default="INFO")
     return ap.parse_args(argv)
 
@@ -301,6 +343,14 @@ def settings_from_args(a: argparse.Namespace) -> Settings:
         s.device = a.device
     if a.conf:
         s.default_conf = a.conf
+    if a.xor_adaptive:
+        s.xor_adaptive = True
+    if a.class_thresholds:
+        s.class_thresholds_path = None if a.class_thresholds.lower() in ("off", "none", "0") else Path(a.class_thresholds)
+    if a.no_half:
+        s.half = False
+    if a.mode:
+        s.mode = a.mode
     if a.det_weights:
         s.det_weights = a.det_weights
     if a.cls_weights:
@@ -337,6 +387,9 @@ def main(argv=None) -> None:
                     log.error(startup_error)
                 elif check["ok"]:
                     log.info("classifier self-check passed: %d/%d", check["correct"], check["checked"])
+    if not a.lazy and not startup_error and settings.warmup and not a.no_warmup:
+        warm = inspector.warmup()
+        log.info("warm-up: %s", {k: f"{v:.0f} ms" for k, v in warm.items()})
     app = build_ui(inspector, startup_error)
     app.launch(server_name=settings.host, server_port=settings.port, share=settings.share, auth=settings.auth,
                theme=gr.themes.Default(primary_hue="blue", neutral_hue="slate", font=["system-ui", "Segoe UI", "sans-serif"]),

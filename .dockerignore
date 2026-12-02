@@ -8,3 +8,11 @@ input
 *.zip
 *.rar
 __pycache__
+reports
+results/*.png
+results/**/*.png
+tests
+models
+.github
+.vscode
+*.pt

@@ -1,6 +1,17 @@
 --extra-index-url https://download.pytorch.org/whl/cu126
 
+# Mô hình và demo
 torch==2.14.1+cu126
 ultralytics==8.4.194
-huggingface_hub
 gradio>=6.0,<7
+
+# Xử lý ảnh, dữ liệu, báo cáo (tools/, data/io/, demo/)
+numpy
+opencv-python        # SIFT có sẵn trong bản chính từ OpenCV 4.4, không cần contrib
+pandas
+matplotlib
+pyyaml
+pillow
+
+# Augmentation của pcb_final_aug (tools/train.py --aug configs/aug_robust.yaml)
+albumentations
