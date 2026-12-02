@@ -1,21 +1,33 @@
-# CPU image for the demo. Weights are NOT baked in: mount them at /app/models (best.pt, best_cls.pt) or set HF_MODEL_REPO.
+# Demo PCB (Gradio) chạy trên CPU. Trọng số KHÔNG nằm trong ảnh Docker: gắn từ ngoài vào.
+#
+# Dựng ảnh (chạy ở thư mục gốc repo):
 #   docker build -t pcb-demo .
-#   docker run --rm -p 7860:7860 -v "$PWD/models:/app/models:ro" -e PCB_AUTH=team:secret pcb-demo
+#
+# Chạy với trọng số trong thư mục models/ của máy (best.pt, best_cls.pt):
+#   docker run --rm -p 7860:7860 -v "$(pwd)/models:/app/models:ro" pcb-demo
+#   (PowerShell: -v "${PWD}/models:/app/models:ro")
+#
+# Mở http://localhost:7860. Thêm xác thực: -e PCB_AUTH=user:pass
 FROM python:3.12-slim
 
-RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 && rm -rf /var/lib/apt/lists/*
+ENV PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PCB_DEVICE=cpu \
+    PCB_HOST=0.0.0.0 \
+    PCB_PORT=7860
+
 WORKDIR /app
 
-RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu \
- && pip install --no-cache-dir "ultralytics==8.4.194" "gradio>=6.0,<7" huggingface_hub pyyaml
+# requirements.txt ghim PyTorch CUDA 12.6 cho máy huấn luyện; ảnh CPU dùng bản CPU và OpenCV headless.
+COPY requirements.txt .
+RUN pip install --index-url https://download.pytorch.org/whl/cpu torch torchvision \
+ && grep -v -E '^(--extra-index-url|torch==|opencv-python)' requirements.txt > /tmp/req.txt \
+ && pip install -r /tmp/req.txt opencv-python-headless
 
-COPY demo ./demo
-COPY tools ./tools
 COPY configs ./configs
 COPY results ./results
+COPY demo ./demo
+COPY tools ./tools
 
-ENV PCB_DEVICE=cpu PCB_HOST=0.0.0.0 PCB_PORT=7860 YOLO_OFFLINE=1 GRADIO_ANALYTICS_ENABLED=False
 EXPOSE 7860
-USER 1000
-HEALTHCHECK --interval=30s --timeout=5s --start-period=60s CMD python -c "import urllib.request as u; u.urlopen('http://127.0.0.1:7860/', timeout=3)"
-CMD ["python", "demo/app.py"]
+CMD ["python", "demo/app.py", "--device", "cpu", "--host", "0.0.0.0"]

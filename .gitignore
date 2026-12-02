@@ -243,3 +243,10 @@ PCB_DATASET/
 *.bbl
 *.blg
 *.synctex.gz
+*.fdb_latexmk
+*.fls
+*.xdv
+*.run.xml
+*.bcf
+*.loa
+.vscode/
