@@ -87,15 +87,15 @@ python data/io/divide_data.py \
 	--manifest configs/board_split.json
 ```
 
-Tạo tập kiểm tra độ bền từ các bo test (ảnh xoay, nghiêng, mờ, kèm box YOLO tương ứng; không dùng để huấn luyện):
+Tạo các bản nhiễu (xoay, làm mờ) của từng tập train, val và test. Mặc định 20% ảnh mỗi tập giữ nguyên, phần còn lại được xoay và làm mờ ngẫu nhiên, box YOLO được biến đổi tương ứng. Các tập vẫn tách biệt: train để huấn luyện, val để chọn mô hình, test chỉ dùng cho đánh giá cuối:
 
 ```bash
 python data/io/make_robust_testset.py \
 	--data configs/data_board.yaml \
-	--out dataset/pcb_robust_testset
+	--out dataset/pcb_robust
 ```
 
-Kết quả nằm trong `images/<biến thể>/` và `labels/<biến thể>/`. Có thể đổi góc xoay và kích thước làm mờ bằng `--rotate-angles` và `--blur-kernels`.
+Kết quả nằm trong `images/<tập>/` và `labels/<tập>/`. Dùng `--split train`, `--split val` hoặc `--split test` để chỉ tạo một tập. Ảnh xoay được mở rộng khung để giữ nguyên toàn ảnh; có thể đổi góc xoay và độ mờ bằng `--angle-min`, `--angle-max`, `--blur-sigma-min` và `--blur-sigma-max`.
 
 Huấn luyện YOLOv8s trên bản chia theo bo (Ultralytics tự tải `yolov8s.pt` nếu chưa có):
 
@@ -130,6 +130,31 @@ python tools/eval.py \
 
 Chỉ số theo lớp và biểu đồ được ghi trong `results/pcb_v8s_board_val/`. Tập test chỉ nên dùng để báo cáo cuối. Script từ chối ghi đè `results/test_metrics.csv`; chỉ thêm `--split test --force` khi chủ ý chạy lại.
 
+## Đánh giá độ bền
+
+Kết quả độ bền trong `results/robustness.csv` được tạo bởi `tools/perturb.py` và `tools/eval_robustness.py`. Các script đọc tập val hoặc test gốc, tạo các biến thể nhiễu cố định (xoay, nghiêng, làm mờ, mờ chuyển động, giảm sáng), biến đổi box YOLO tương ứng và đánh giá mô hình đã huấn luyện trên từng biến thể. Các script mang tính xác định và không dùng bộ dữ liệu ngẫu nhiên do `make_robust_testset.py` tạo ra.
+
+Dùng val để chọn mô hình:
+
+```bash
+python tools/eval_robustness.py \
+	--data configs/data_board.yaml \
+	--split val \
+	--model pcb_v8s_board=runs/detect/pcb_v8s_board/weights/best.pt \
+	--model pcb_final_aug=runs/detect/pcb_final_aug/weights/best.pt
+```
+
+Sau khi đã chọn và cố định mô hình, chạy đánh giá test một lần để lấy số liệu độ bền cuối:
+
+```bash
+python tools/eval_robustness.py \
+	--data configs/data_board.yaml \
+	--split test \
+	--model pcb_final_aug=runs/detect/pcb_final_aug/weights/best.pt
+```
+
+Kết quả của mỗi mô hình, tập và mức nhiễu được thêm vào hoặc thay thế trong `results/robustness.csv`. Dùng `tools/plot_robustness.py --split val` hoặc `--split test` để tạo hình và bảng LaTeX tương ứng. Với xoay và nghiêng góc bất kỳ, hộp bao có thể lớn hơn box gốc; cột `label_tightness` ghi lại hiệu ứng này và cần tính đến khi diễn giải mAP50.
+
 ## Lưu trọng số
 
 Không đưa tệp `.pt` lên GitHub (đã nằm trong `.gitignore`). Trọng số được nộp kèm dự án (gói nộp hoặc bản chia sẻ của nhóm); chép các tệp vào thư mục `models/`. Demo và `tools/inference.py` đọc `models/best.pt` (và `models/best_cls.pt` cho hướng đối chiếu ảnh mẫu), hoặc đường dẫn khác qua `--weights` / `--det-weights`.
@@ -140,12 +165,10 @@ Các tệp `.pt` không nằm trong git. Nguồn gốc từng tệp (đọc từ
 
 | Tệp | Run | Ghi chú |
 |---|---|---|
-| `models/best.pt` | `pcb_v8s_board` | YOLOv8s, chia theo bo; demo mặc định dùng tệp này với `configs/thresholds.json` |
+| `models/best.pt` | `pcb_final_aug` | YOLOv8s huấn luyện với `--aug configs/aug_robust.yaml`; mô hình cuối của báo cáo, demo dùng với `configs/thresholds_final_aug.json` |
 | `models/best_cls.pt` | `pcb_cls_board` | bộ phân loại vùng lỗi (hướng SIFT + XOR) |
 | `models/best_640.pt` | `pcb_best_640` | YOLOv8s imgsz 640, chỉ để so sánh |
 | `models/best_v8n.pt` | `pcb_v8n_board` | YOLOv8n, chỉ để so sánh |
-
-Mô hình cuối `pcb_final_aug` có trọng số riêng: để demo chạy đúng mô hình báo cáo, chép `runs/detect/pcb_final_aug/weights/best.pt` vào `models/best.pt` (sau khi chạy `tools/fix_class_names.py`) và chạy demo với `--class-thresholds configs/thresholds_final_aug.json`.
 
 ## Chạy thử (suy luận)
 
